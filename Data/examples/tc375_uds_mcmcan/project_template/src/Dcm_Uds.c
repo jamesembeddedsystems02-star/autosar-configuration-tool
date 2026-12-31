@@ -8,6 +8,7 @@
 #define DCM_NRC_SERVICE_NOT_SUPPORTED                 0x11u
 #define DCM_NRC_SUBFUNCTION_NOT_SUPPORTED             0x12u
 #define DCM_NRC_INCORRECT_MESSAGE_LENGTH              0x13u
+#define DCM_NRC_RESPONSE_TOO_LONG                      0x14u
 #define DCM_NRC_CONDITIONS_NOT_CORRECT                0x22u
 #define DCM_NRC_REQUEST_SEQUENCE_ERROR                0x24u
 #define DCM_NRC_REQUEST_OUT_OF_RANGE                  0x31u
@@ -212,21 +213,18 @@ static void Dcm_Service22(const uint8 *req, uint16 len, boolean functional)
     {
         uint16 did = (uint16)(((uint16)req[pos] << 8u) | req[pos + 1u]);
         uint16 didLength = 0u;
-        if ((uint16)(out + 2u) >= UDS_MAX_PAYLOAD)
+        uint8 nrc;
+        if ((uint16)(out + 2u) > UDS_MAX_PAYLOAD)
         {
-            Dcm_Negative(0x22u, DCM_NRC_CONDITIONS_NOT_CORRECT, functional);
+            Dcm_Negative(0x22u, DCM_NRC_RESPONSE_TOO_LONG, functional);
             return;
         }
         response[out++] = req[pos];
         response[out++] = req[pos + 1u];
-        if (Dcm_AppReadDid(did, &response[out], &didLength) != E_OK)
+        nrc = Dcm_AppReadDid(did, &response[out], (uint16)(UDS_MAX_PAYLOAD - out), &didLength);
+        if (nrc != 0u)
         {
-            Dcm_Negative(0x22u, DCM_NRC_REQUEST_OUT_OF_RANGE, functional);
-            return;
-        }
-        if ((uint16)(out + didLength) > UDS_MAX_PAYLOAD)
-        {
-            Dcm_Negative(0x22u, DCM_NRC_CONDITIONS_NOT_CORRECT, functional);
+            Dcm_Negative(0x22u, nrc, functional);
             return;
         }
         out = (uint16)(out + didLength);

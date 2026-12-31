@@ -2,6 +2,9 @@
 #include "Uds_Cfg.h"
 #include <string.h>
 
+#define DCM_APP_NRC_RESPONSE_TOO_LONG    0x14u
+#define DCM_APP_NRC_REQUEST_OUT_OF_RANGE 0x31u
+
 static uint8 g_vin[17] = { 'W','V','W','T','3','7','5','U','D','S','D','E','M','O','0','0','1' };
 static uint8 g_partNumber[12] = { 'T','C','3','7','5','-','U','D','S','-','0','1' };
 static uint8 g_serial[10] = { 'S','N','3','7','5','0','0','0','0','1' };
@@ -20,24 +23,25 @@ void Dcm_AppInit(void)
     g_routineState = 0u;
 }
 
-static Std_ReturnType CopyDid(const uint8 *src, uint16 srcLength, uint8 *data, uint16 *length)
+static uint8 CopyDid(const uint8 *src, uint16 srcLength, uint8 *data, uint16 maxLength, uint16 *length)
 {
-    if ((src == NULL) || (data == NULL) || (length == NULL)) return E_NOT_OK;
+    if ((src == NULL) || (data == NULL) || (length == NULL)) return DCM_APP_NRC_REQUEST_OUT_OF_RANGE;
+    if (srcLength > maxLength) return DCM_APP_NRC_RESPONSE_TOO_LONG;
     (void)memcpy(data, src, srcLength);
     *length = srcLength;
-    return E_OK;
+    return 0u;
 }
 
-Std_ReturnType Dcm_AppReadDid(uint16 did, uint8 *data, uint16 *length)
+uint8 Dcm_AppReadDid(uint16 did, uint8 *data, uint16 maxLength, uint16 *length)
 {
     switch (did)
     {
-        case 0xF190u: return CopyDid(g_vin, (uint16)sizeof(g_vin), data, length);
-        case 0xF187u: return CopyDid(g_partNumber, (uint16)sizeof(g_partNumber), data, length);
-        case 0xF18Cu: return CopyDid(g_serial, (uint16)sizeof(g_serial), data, length);
-        case 0x1234u: return CopyDid(g_retarderStatus, (uint16)sizeof(g_retarderStatus), data, length);
-        case 0x1235u: return CopyDid(g_temperature, (uint16)sizeof(g_temperature), data, length);
-        default: return E_NOT_OK;
+        case 0xF190u: return CopyDid(g_vin, (uint16)sizeof(g_vin), data, maxLength, length);
+        case 0xF187u: return CopyDid(g_partNumber, (uint16)sizeof(g_partNumber), data, maxLength, length);
+        case 0xF18Cu: return CopyDid(g_serial, (uint16)sizeof(g_serial), data, maxLength, length);
+        case 0x1234u: return CopyDid(g_retarderStatus, (uint16)sizeof(g_retarderStatus), data, maxLength, length);
+        case 0x1235u: return CopyDid(g_temperature, (uint16)sizeof(g_temperature), data, maxLength, length);
+        default: return DCM_APP_NRC_REQUEST_OUT_OF_RANGE;
     }
 }
 

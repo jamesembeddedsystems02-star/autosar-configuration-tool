@@ -3,7 +3,8 @@
 #include "Std_Types.h"
 
 void Dcm_AppInit(void);
-Std_ReturnType Dcm_AppReadDid(uint16 did, uint8 *data, uint16 *length);
+/* Copies at most maxLength bytes. Returns 0 on success, otherwise the UDS negative response code. */
+uint8 Dcm_AppReadDid(uint16 did, uint8 *data, uint16 maxLength, uint16 *length);
 Std_ReturnType Dcm_AppWriteDid(uint16 did, const uint8 *data, uint16 length);
 uint32 Dcm_AppGetSeed(void);
 boolean Dcm_AppVerifyKey(uint32 key);
