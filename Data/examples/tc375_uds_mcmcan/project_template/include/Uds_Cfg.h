@@ -37,6 +37,8 @@
 #define UDS_SESSION_PROGRAMMING          0x02u
 #define UDS_SESSION_EXTENDED             0x03u
 #define UDS_SECURITY_LEVEL_1             0x01u
+#define UDS_SECURITY_MAX_ATTEMPTS        3u
+#define UDS_SECURITY_DELAY_MS            10000u
 #define UDS_DEMO_SECURITY_XOR_KEY        @@SECURITY_XOR_KEY@@u
 
 #define UDS_CAN_RX_PORT_TEXT             "@@RX_PORT@@"

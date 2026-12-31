@@ -14,6 +14,8 @@
 #define DCM_NRC_REQUEST_OUT_OF_RANGE                  0x31u
 #define DCM_NRC_SECURITY_ACCESS_DENIED                 0x33u
 #define DCM_NRC_INVALID_KEY                            0x35u
+#define DCM_NRC_EXCEEDED_NUMBER_OF_ATTEMPTS            0x36u
+#define DCM_NRC_REQUIRED_TIME_DELAY_NOT_EXPIRED        0x37u
 #define DCM_NRC_SUBFUNCTION_NOT_SUPPORTED_IN_ACTIVE_SESSION 0x7Eu
 #define DCM_NRC_SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION 0x7Fu
 
@@ -25,6 +27,8 @@ static uint8 g_resetDelayMs;
 static boolean g_securityUnlocked;
 static uint16 g_s3TimerMs;
 static boolean g_seedIssued;
+static uint8 g_failedKeys;
+static uint16 g_securityDelayMs;
 static boolean g_suppressPositive;
 
 /* Every session change relocks security. Returning to the default session also
@@ -290,8 +294,20 @@ static void Dcm_Service27(const uint8 *req, uint16 len, boolean functional)
             Dcm_Negative(0x27u, DCM_NRC_INCORRECT_MESSAGE_LENGTH, functional);
             return;
         }
-        seed = Dcm_AppGetSeed();
-        g_seedIssued = TRUE;
+        if (g_securityUnlocked)
+        {
+            seed = 0u; /* ISO 14229-1: a zero seed means already unlocked */
+        }
+        else if (g_securityDelayMs > 0u)
+        {
+            Dcm_Negative(0x27u, DCM_NRC_REQUIRED_TIME_DELAY_NOT_EXPIRED, functional);
+            return;
+        }
+        else
+        {
+            seed = Dcm_AppGetSeed();
+            g_seedIssued = TRUE;
+        }
         response[0] = 0x67u;
         response[1] = 0x01u;
         response[2] = (uint8)(seed >> 24u);
@@ -320,10 +336,19 @@ static void Dcm_Service27(const uint8 *req, uint16 len, boolean functional)
         if (!Dcm_AppVerifyKey(key))
         {
             g_seedIssued = FALSE;
+            g_failedKeys++;
+            if (g_failedKeys >= UDS_SECURITY_MAX_ATTEMPTS)
+            {
+                g_failedKeys = 0u;
+                g_securityDelayMs = UDS_SECURITY_DELAY_MS;
+                Dcm_Negative(0x27u, DCM_NRC_EXCEEDED_NUMBER_OF_ATTEMPTS, functional);
+                return;
+            }
             Dcm_Negative(0x27u, DCM_NRC_INVALID_KEY, functional);
             return;
         }
         g_seedIssued = FALSE;
+        g_failedKeys = 0u;
         g_securityUnlocked = TRUE;
         response[0] = 0x67u;
         response[1] = 0x02u;
@@ -460,6 +485,9 @@ void Dcm_UdsInit(void)
     g_seedIssued = FALSE;
     g_suppressPositive = FALSE;
     g_resetDelayMs = 0u;
+    g_failedKeys = 0u;
+    /* The attempt counter is not stored, so a reset must not skip the delay. */
+    g_securityDelayMs = UDS_SECURITY_DELAY_MS;
     Dcm_AppInit();
     Dem_UdsInit();
 }
@@ -505,6 +533,8 @@ void Dcm_UdsMainFunction1ms(void)
         }
         return;
     }
+
+    if (g_securityDelayMs > 0u) g_securityDelayMs--;
 
     if ((g_session != UDS_SESSION_DEFAULT) && (g_s3TimerMs > 0u))
     {

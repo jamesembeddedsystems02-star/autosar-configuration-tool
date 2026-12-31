@@ -3,6 +3,7 @@
 #include <string.h>
 #if defined(UDS_TARGET_AURIX)
 #include "IfxScuRcu.h"
+#include "IfxStm.h"
 #endif
 
 #define DCM_APP_NRC_RESPONSE_TOO_LONG    0x14u
@@ -58,6 +59,9 @@ Std_ReturnType Dcm_AppWriteDid(uint16 did, const uint8 *data, uint16 length)
 uint32 Dcm_AppGetSeed(void)
 {
     /* Demo-only deterministic LFSR-like update; not cryptographically secure. */
+#if defined(UDS_TARGET_AURIX)
+    g_seed ^= IfxStm_getLower(&MODULE_STM0); /* differs after each start */
+#endif
     g_seed = (g_seed << 5u) ^ (g_seed >> 3u) ^ 0x6D2B79F5u;
     if (g_seed == 0u) g_seed = 0x13572468u;
     return g_seed;
