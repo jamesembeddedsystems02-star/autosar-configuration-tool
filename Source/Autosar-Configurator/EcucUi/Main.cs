@@ -36,6 +36,10 @@ namespace AutosarConfigurator
         /// </summary>
         private EcucInstanceManager? instanceManager;
         /// <summary>
+        /// Directory the instance manager was loaded from.
+        /// </summary>
+        private string? loadedInstanceDirectory;
+        /// <summary>
         /// Data source of bswmd manager.
         /// </summary>
         private EcucBswmdManager? bswmdManager;
@@ -188,6 +192,7 @@ namespace AutosarConfigurator
 
                 bswmdManager = new EcucBswmdManager(bswmdFiles);
                 instanceManager = new EcucInstanceManager(instanceFiles);
+                loadedInstanceDirectory = Path.GetFullPath(tbInstance.Text);
                 wdReference = new Reference(instanceManager);
 
                 CreateTabelLayoutPanel();
@@ -364,6 +369,44 @@ namespace AutosarConfigurator
         }
 
         /// <summary>
+        /// Offer to save changes before they would be lost.
+        /// </summary>
+        /// <returns>False if the user cancels.</returns>
+        private bool ConfirmUnsavedChanges()
+        {
+            Validate();
+            if (instanceManager == null || !instanceManager.HasUnsavedChanges)
+            {
+                return true;
+            }
+
+            var answer = MessageBox.Show(
+                "The configuration has unsaved changes. Save them now?",
+                "AUTOSAR Configurator",
+                MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Warning);
+            if (answer == DialogResult.Yes)
+            {
+                instanceManager.Save();
+            }
+            return answer != DialogResult.Cancel;
+        }
+
+        /// <summary>
+        /// Name, size and time of every loaded instance file, to detect changes by a script.
+        /// </summary>
+        private string InstanceFileState()
+        {
+            if (loadedInstanceDirectory == null || !Directory.Exists(loadedInstanceDirectory))
+            {
+                return "";
+            }
+            return string.Join("|", new DirectoryInfo(loadedInstanceDirectory).GetFiles("*.arxml")
+                .OrderBy(file => file.Name, StringComparer.Ordinal)
+                .Select(file => $"{file.Name}:{file.Length}:{file.LastWriteTimeUtc.Ticks}"));
+        }
+
+        /// <summary>
         /// Save menu item click handler.
         /// </summary>
         /// <param name="sender">Not used.</param>
@@ -385,7 +428,10 @@ namespace AutosarConfigurator
         /// <param name="e">Not used</param>
         private void MnReload_Click(object sender, EventArgs e)
         {
-            RefreshAll();
+            if (ConfirmUnsavedChanges())
+            {
+                RefreshAll();
+            }
         }
 
         /// <summary>
@@ -409,6 +455,13 @@ namespace AutosarConfigurator
             {
                 if (item.Tag is string file)
                 {
+                    // Scripts work on the files, so unsaved changes must reach the disk first.
+                    if (!ConfirmUnsavedChanges())
+                    {
+                        return;
+                    }
+
+                    var stateBefore = InstanceFileState();
                     try
                     {
                         CSScript.CacheEnabled = false;
@@ -422,6 +475,18 @@ namespace AutosarConfigurator
                     {
                         Console.WriteLine($"Script {file} failed:");
                         Console.WriteLine(ex);
+                        MessageBox.Show(
+                            $"{Path.GetFileNameWithoutExtension(file)} failed: {ex.Message}{Environment.NewLine}{Environment.NewLine}See the Console tab for details.",
+                            "Script error",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
+                    }
+
+                    if (InstanceFileState() != stateBefore)
+                    {
+                        // Otherwise the next Save would write the old content back.
+                        // The reload rebuilds this menu, so it must run after the click.
+                        BeginInvoke(new Action(RefreshAll));
                     }
                 }
             }
@@ -434,6 +499,11 @@ namespace AutosarConfigurator
         /// <param name="e">Not used.</param>
         private void WdMain_FormClosing(object sender, FormClosingEventArgs e)
         {
+            if (!ConfirmUnsavedChanges())
+            {
+                e.Cancel = true;
+                return;
+            }
             SaveConfiguration();
         }
     }

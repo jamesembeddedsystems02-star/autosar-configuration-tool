@@ -543,6 +543,11 @@ namespace Ecuc.EcucBase.EInstance
             }
         }
 
+        /// <summary>
+        /// Whether any loaded file has changes that are not saved.
+        /// </summary>
+        public bool HasUnsavedChanges => Autosars.Any(asr => asr.IsDirty);
+
         public void Save()
         {
             var query = from asr in Autosars
