@@ -1,0 +1,29 @@
+{
+  "release_version": "1.9.1",
+  "project_file_count": 1631,
+  "project_modified_files_v1_9_1": [
+    "boards/tc375_mcal_adapter/build_config.mk"
+  ],
+  "project_change": "IOHWAB was added to MOD_AVAIL and MOD_USE for the synthetic TC375 adapter board only.",
+  "instance_modules": 99,
+  "template_modules": 99,
+  "duplicate_semantic_identities": [],
+  "template_instance_identity_mismatches": [],
+  "configurator_scripts_checked": 31,
+  "script_static_balance": "PASS",
+  "classic_module_tokens": 109,
+  "classic_tokens_mapped": 81,
+  "classic_autosar_modules_represented": 67,
+  "board_profiles_with_build_config": 40,
+  "tricore_board_profiles": [
+    "tc212l_stkit",
+    "tc264_trb",
+    "tc297_trb",
+    "tc375_mcal_adapter",
+    "tc399_trb"
+  ],
+  "roundtrip_modules": 16,
+  "roundtrip_exact_macro_matches_total": 123,
+  "missing_required_files": [],
+  "validation_pass": true
+}

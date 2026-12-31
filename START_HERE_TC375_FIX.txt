@@ -1,0 +1,17 @@
+AUTOSAR Configurator - TC375 PortPin TypedValue Fix
+====================================================
+
+Use:
+    Run-AUTOSAR-Configurator-FIXED.cmd
+
+The fixed launcher repairs legacy/imported Boolean ECUC values before the
+configurator opens the instance data. It creates .pre-boolean-repair.bak
+backups for every ARXML file it changes.
+
+Root cause fixed:
+    Boolean ECUC parameter represented as textual 0/1 -> UI binding ->
+    IDENTIFIER TypedValue pattern exception.
+
+The original executable is retained unchanged. The source fix is included
+under Source/Autosar-Configurator/EcucBase/EcucData.cs and should be rebuilt
+with .NET 8 on Windows when a new executable binary is required.

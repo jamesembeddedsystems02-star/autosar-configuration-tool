@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AdaptiveProject Name="VehicleAdaptiveDemo" AutosarRelease="R24-11" Namespace="globalscalar::vehicle" Target="Linux_x86_64" Machine="VehicleHpc" NetworkInterface="eth0">
+  <ServiceInterface Name="VehicleState" ServiceId="0x1234" MajorVersion="1" MinorVersion="0">
+    <Method Name="SetDrivingMode" MethodId="0x0001" RequestType="uint8_t" ResponseType="bool" />
+    <Event Name="VehicleSpeed" EventId="0x8001" DataType="float" EventGroupId="0x0001" CycleMs="100" />
+    <Field Name="DrivingMode" GetterId="0x0002" SetterId="0x0003" NotifierId="0x8002" DataType="uint8_t" />
+  </ServiceInterface>
+  <ServiceInstance Interface="VehicleState" Instance="VehicleStateProvider" InstanceId="0x0001" Role="Provided" UnicastAddress="127.0.0.1" Port="30509" Protocol="UDP" />
+  <Executable Name="VehicleStateApp" Binary="vehicle_state_app" Startup="Auto" Restart="OnFailure" TerminationTimeoutMs="5000">
+    <Process Name="VehicleStateProcess" FunctionGroup="MachineFG" State="Running" />
+  </Executable>
+</AdaptiveProject>

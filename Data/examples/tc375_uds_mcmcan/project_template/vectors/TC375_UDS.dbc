@@ -1,0 +1,12 @@
+VERSION "TC375 UDS MCMCAN example"
+NS_ :
+BS_:
+BU_: Tester TC375_ECU
+
+BO_ @@PHYSICAL_REQUEST_ID_DEC@@ UDS_Physical_Request: 8 Tester
+BO_ @@FUNCTIONAL_REQUEST_ID_DEC@@ UDS_Functional_Request: 8 Tester
+BO_ @@RESPONSE_ID_DEC@@ UDS_Response: 8 TC375_ECU
+
+CM_ BO_ @@PHYSICAL_REQUEST_ID_DEC@@ "ISO-TP physical request to TC375 ECU";
+CM_ BO_ @@FUNCTIONAL_REQUEST_ID_DEC@@ "ISO-TP functional request";
+CM_ BO_ @@RESPONSE_ID_DEC@@ "ISO-TP response from TC375 ECU";

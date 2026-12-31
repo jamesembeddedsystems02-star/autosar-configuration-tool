@@ -1,0 +1,17 @@
+#ifndef DCM_APP_H
+#define DCM_APP_H
+#include "Std_Types.h"
+
+void Dcm_AppInit(void);
+Std_ReturnType Dcm_AppReadDid(uint16 did, uint8 *data, uint16 *length);
+Std_ReturnType Dcm_AppWriteDid(uint16 did, const uint8 *data, uint16 length);
+uint32 Dcm_AppGetSeed(void);
+boolean Dcm_AppVerifyKey(uint32 key);
+Std_ReturnType Dcm_AppRoutineControl(uint8 subFunction, uint16 routineId,
+                                     const uint8 *requestData, uint16 requestLength,
+                                     uint8 *responseData, uint16 *responseLength);
+void Dcm_AppRequestReset(void);
+boolean Dcm_AppIsResetRequested(void);
+void Dcm_AppSetCommunicationEnabled(boolean enabled);
+boolean Dcm_AppIsCommunicationEnabled(void);
+#endif

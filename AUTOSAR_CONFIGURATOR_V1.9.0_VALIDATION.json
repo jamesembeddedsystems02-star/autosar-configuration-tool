@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "version": "1.9.0",
+  "test_date": "2026-08-28",
+  "platform": {
+    "target_os": "Windows 10/11",
+    "runtime_identifier": "win-x86",
+    "target_framework": "net8.0-windows",
+    "self_contained": true,
+    "included_runtime": "8.0.30",
+    "architecture_reason": "The bundled native Autosar.dll is 32-bit."
+  },
+  "source": {
+    "upstream": "https://github.com/DD-Silence/Autosar-Configurator",
+    "matched_base_commit": "d61bbfb457cd4b1ef84c7f9064ff813aec665360",
+    "autosar_dll_sha256": "c6e19068cd4b333ff388226694cabf2b7404c9569b55a90360e91d6a75d7e9f6"
+  },
+  "results": {
+    "application_build": { "status": "PASS", "warnings": 0, "errors": 0 },
+    "script_compile": { "status": "PASS", "scripts": 29, "warnings": 0, "errors": 0 },
+    "arxml_parse": { "status": "PASS", "files": 261, "errors": 0 },
+    "module_identity": { "status": "PASS", "instances": 98, "templates": 98 },
+    "port_fixture": { "status": "PASS", "pins": 2, "mode_values": 3, "boolean_encodings": ["false", "0"] },
+    "uds_host_build": { "status": "PASS", "standard": "C99", "warnings": 0 },
+    "uds_host_test": { "status": "PASS", "failures": 0 }
+  },
+  "not_run": [
+    "Interactive WinForms execution on Windows",
+    "Proprietary ADS/TASKING TC375 target build",
+    "Physical-board pin mux and CAN transceiver acceptance"
+  ]
+}

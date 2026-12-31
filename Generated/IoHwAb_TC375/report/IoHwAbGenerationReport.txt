@@ -1,0 +1,13 @@
+AUTOSAR Configurator - IoHwAb Generation Report
+Generated: 2026-09-17 07:35:10
+Input: C:\Users\JAMES\Downloads\Autosar-Configurator-TC375-AURIX-Studio-BuildReady\Autosar-Configurator-TC375-LiteKit-MCAL-CAN123\Data\instance\IoHwAb_Template.arxml
+Digital signals: 0
+Analog signals: 0
+PWM signals: 0
+Capture signals: 0
+Main function period: 10 ms
+
+Warnings:
+- No logical signals are configured; a valid empty runtime will be generated.
+
+Target boundary: complete and review IoHwAb_Mcal against the exact TC375 board, derivative, iLLD/MCAL version, initialization sequence and safety concept.

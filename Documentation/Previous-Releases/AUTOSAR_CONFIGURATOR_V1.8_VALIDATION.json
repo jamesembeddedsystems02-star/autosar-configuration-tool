@@ -1,0 +1,81 @@
+{
+  "version": "1.8.0",
+  "feature": "TC375 UDS over MCMCAN example configuration and code generator",
+  "existing_configurator_integrity": {
+    "instance_module_identities": 98,
+    "template_module_identities": 98,
+    "instance_duplicates": 0,
+    "template_duplicates": 0,
+    "identity_set_match": true,
+    "instance_xml_errors": 0,
+    "template_xml_errors": 0
+  },
+  "new_scripts": [
+    "Data/script/Project/TC375/UDS/Configure/ConfigureTC375Uds.cs",
+    "Data/script/Project/TC375/UDS/Validate/ValidateTC375Uds.cs",
+    "Data/script/Generate/Infineon/TC375/UDS/GenerateTC375UdsProject.cs"
+  ],
+  "default_example": {
+    "device": "SAK-TC375TP-96F300W-AA",
+    "can": "MCMCAN CAN0 node 0",
+    "nominal_bitrate": 500000,
+    "physical_request_id": "0x7E0",
+    "functional_request_id": "0x7DF",
+    "response_id": "0x7E8",
+    "isotp": {
+      "dlc": 8,
+      "block_size": 8,
+      "stmin_ms": 5,
+      "max_payload": 1024
+    },
+    "services": [
+      "0x10",
+      "0x11",
+      "0x14",
+      "0x19",
+      "0x22",
+      "0x27",
+      "0x28",
+      "0x2E",
+      "0x31",
+      "0x3E",
+      "0x85"
+    ],
+    "dids": [
+      "0xF190",
+      "0xF187",
+      "0xF18C",
+      "0x1234",
+      "0x1235"
+    ],
+    "dtcs": [
+      "0xC10001",
+      "0xC10101",
+      "0xC10201"
+    ]
+  },
+  "generated_project": {
+    "c_files": 11,
+    "header_files": 10,
+    "arxml_files": 1,
+    "arxml_parse_pass": true,
+    "arxml_errors": [],
+    "unresolved_template_tokens": []
+  },
+  "host_build": {
+    "compiler": "GCC 14.2.0",
+    "language": "C99",
+    "cmake_build": "PASS",
+    "smoke_test": "PASS",
+    "smoke_test_failures": 0
+  },
+  "target_build": {
+    "tasking_or_ads_build": "NOT_RUN_IN_LINUX_ENVIRONMENT",
+    "illd_adapter": "provided; exact installed iLLD/pin symbols must be validated on target"
+  },
+  "safety_notes": [
+    "SecurityAccess algorithm is demo-only XOR seed/key",
+    "0x34/0x36/0x37 disabled; no flash programming",
+    "Example DCM/CanTp/DEM is not AUTOSAR-qualified or conformance-certified"
+  ]
+}

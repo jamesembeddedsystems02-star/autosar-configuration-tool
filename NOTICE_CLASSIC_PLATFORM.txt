@@ -1,0 +1,6 @@
+Classic Platform source integration notice
+=========================================
+
+The directory Projects/classic-platform-master is the user-supplied project and identifies itself as a fork of Arctic Core imported from an AUTOSAR 3.1 repository.
+
+Its original README.md and LICENSE.md are preserved in that directory. The source is included as a separate project tree for configuration analysis and generated-overlay workflows. AUTOSAR Configurator generation does not modify the original project tree.

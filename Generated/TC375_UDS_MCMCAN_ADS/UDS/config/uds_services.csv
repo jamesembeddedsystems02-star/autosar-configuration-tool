@@ -1,0 +1,15 @@
+Enabled,SID,Name,SupportedSubFunctions,Session,Security,Notes
+1,0x10,DiagnosticSessionControl,0x01|0x02|0x03,ALL,NONE,Default/programming/extended example
+1,0x11,ECUReset,0x01,EXTENDED,NONE,Sets reset-request flag after positive response
+1,0x14,ClearDiagnosticInformation,-,EXTENDED,NONE,Clears demo in-memory DTC status
+1,0x19,ReadDTCInformation,0x01|0x02|0x0A,ALL,NONE,Subset for example DEM
+1,0x22,ReadDataByIdentifier,-,ALL,NONE,F190/F187/F18C/1234/1235
+1,0x27,SecurityAccess,0x01|0x02,EXTENDED,NONE,DEMO seed-key only; replace for production
+1,0x28,CommunicationControl,0x00|0x01,EXTENDED,LEVEL1,Demo communication state control
+1,0x2E,WriteDataByIdentifier,-,EXTENDED,LEVEL1,Writable DID 0x1234 only
+1,0x31,RoutineControl,0x01|0x02|0x03,EXTENDED,LEVEL1,Demo routine 0x0203
+1,0x3E,TesterPresent,0x00,ALL,NONE,Suppress-positive-response bit handled
+1,0x85,ControlDTCSetting,0x01|0x02,EXTENDED,NONE,Demo enable/disable DTC setting
+0,0x34,RequestDownload,-,PROGRAMMING,LEVEL1,Disabled: no flash programming in this example
+0,0x36,TransferData,-,PROGRAMMING,LEVEL1,Disabled: no flash programming in this example
+0,0x37,RequestTransferExit,-,PROGRAMMING,LEVEL1,Disabled: no flash programming in this example

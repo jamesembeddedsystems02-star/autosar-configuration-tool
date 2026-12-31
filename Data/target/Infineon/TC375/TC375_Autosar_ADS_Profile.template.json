@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0",
+  "target": {
+    "vendor": "Infineon",
+    "family": "AURIX TC3xx",
+    "derivative": "TC375",
+    "core": "TriCore",
+    "coreCount": 3,
+    "compiler": "TASKING",
+    "ide": "AURIX Development Studio"
+  },
+  "project": {
+    "name": "TC375_AUTOSAR_ADS",
+    "baseProjectRequired": true,
+    "baseProjectPolicy": "clone-known-good-ads-project"
+  },
+  "hardware": {
+    "board": "REPLACE_WITH_APPROVED_BOARD",
+    "mcmcan": {
+      "node": "REQUIRED",
+      "rxPin": "REQUIRED",
+      "txPin": "REQUIRED",
+      "baudrate": 500000
+    },
+    "clockHz": "REQUIRED",
+    "adcChannels": [],
+    "pwmChannels": []
+  },
+  "autosar": {
+    "classic": true,
+    "modules": [
+      "Mcu",
+      "Port",
+      "Dio",
+      "Adc",
+      "Pwm",
+      "Can",
+      "CanIf",
+      "CanTp",
+      "PduR",
+      "Dcm",
+      "Dem",
+      "IoHwAb",
+      "Rte"
+    ],
+    "generatedModules": [
+      "IoHwAb",
+      "UDS"
+    ]
+  },
+  "quality": {
+    "requireZeroUnresolvedTokens": true,
+    "requireDeterministicGeneration": true,
+    "requireTargetBuild": true,
+    "requireStaticAnalysis": true,
+    "requireHIL": true
+  }
+}

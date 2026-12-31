@@ -1,0 +1,37 @@
+{
+  "release": "AUTOSAR Configurator V1.9.1 TC375 UDS/ADS + IoHwAb",
+  "validation_date": "2026-08-30",
+  "input_archive": {
+    "name": "Autosar-Configurator.V1.9.0-TC375-UDS-ADS(1).zip",
+    "sha256": "dd6cec8e0ee8c7c2d479fcf61e9dbd9ddfad3882d3a5dfd0267d336396cd60e8",
+    "safe_member_paths": true
+  },
+  "data": {
+    "arxml_files_parsed": 266,
+    "parse_errors": 0,
+    "module_definitions": 99,
+    "instances": 99,
+    "templates": 99,
+    "duplicate_semantic_identities": 0,
+    "instance_template_identity_mismatches": 0
+  },
+  "scripts": {
+    "count": 31,
+    "lexical_balance": "PASS",
+    "new_script_compile": "NOT RUN - .NET SDK unavailable in validation environment"
+  },
+  "generated_code": {
+    "iohwab_populated_strict_c99": "PASS",
+    "iohwab_empty_strict_c99": "PASS",
+    "generic_ecuc_snapshot_strict_c99": "PASS (100 objects)",
+    "tc375_uds_host_regression": "PASS (0 failures)",
+    "unresolved_template_tokens": 0
+  },
+  "not_executed": [
+    "Interactive WinForms smoke test",
+    "PowerShell release validators",
+    "TASKING/AURIX Development Studio target build",
+    "TC375 hardware test"
+  ],
+  "overall": "PASS WITH DOCUMENTED TARGET-ENVIRONMENT ACCEPTANCE ITEMS"
+}

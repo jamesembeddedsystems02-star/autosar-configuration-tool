@@ -1,0 +1,380 @@
+AUTOSAR Configurator - Integrated Classic Platform Inventory
+Generated: 2026-09-13 16:45:33
+Project root: C:\Users\JAMES\Downloads\Autosar-Configurator-TC375-AURIX-Studio-BuildReady\Autosar-Configurator-TC375-LiteKit-MCAL-CAN123\Projects\classic-platform-master
+
+Source identity: Arctic Core-derived Classic Platform (see Projects\classic-platform-master\README.md and LICENSE.md)
+Board profiles: 40
+Module make fragments: 68
+Discovered USE_* module tokens: 72
+C sources: 465
+Headers: 787
+Configuration-like C/H files: 247
+ARXML files in source project: 0
+
+Boards
+------
+gnulinux | ARCH=gnulinux | ARCH_FAM=gnulinux | COMPILER=
+jacinto5 | ARCH=armv7_m | ARCH_FAM=arm | COMPILER=
+jacinto5e | ARCH=armv7_m | ARCH_FAM=arm | COMPILER=
+jacinto6 | ARCH=armv7_m | ARCH_FAM=arm | COMPILER=
+jacinto6_vayu_evm | ARCH=armv7_m | ARCH_FAM=arm | COMPILER=
+linux | ARCH=linux | ARCH_FAM=generic | COMPILER=
+mpc5516it | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=gcc
+mpc5567qrtech | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=gcc
+mpc5604b_xpc560b | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=cw
+mpc5606b_xpc560b | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=cw
+mpc5606s_xpc560s | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=cw
+mpc5607b_xpc560b | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=gcc
+mpc5634m_trk | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=cw
+mpc5643l_spc56l | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=cw
+mpc5644a_xpc564a | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=cw
+mpc5645s_demo_v2 | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=gcc
+mpc5646b_xpc564xbc | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=cw
+mpc5668_gkit | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=cw
+mpc5744p_mmb | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=gcc
+mpc5746c_mpc574xg_mb | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=ghs
+mpc5748g_mpc574xg_mb | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=ghs
+mpc5777c_mpc57xx_mb | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=ghs
+mpc5777m_mmb | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=ghs
+rh850f1h | ARCH=rh850_x | ARCH_FAM=renesas | COMPILER=ghs
+rh850f1l | ARCH=rh850_x | ARCH_FAM=renesas | COMPILER=ghs
+s32k144evb_0100 | ARCH=armv7_m | ARCH_FAM=arm | COMPILER=gcc
+s32k148_evbq176 | ARCH=armv7_m | ARCH_FAM=arm | COMPILER=gcc
+spc560b54_spc56xxmb | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=cw
+spc56el70_spc56l | ARCH=mpc5xxx | ARCH_FAM=ppc | COMPILER=cw
+stm32f3_discovery | ARCH=armv7_m | ARCH_FAM=arm | COMPILER=
+stm32_stm3210c | ARCH=armv7_m | ARCH_FAM=arm | COMPILER=
+tc212l_stkit | ARCH=aurix | ARCH_FAM=tricore | COMPILER=gcc
+tc264_trb | ARCH=aurix | ARCH_FAM=tricore | COMPILER=gcc
+tc297_trb | ARCH=aurix | ARCH_FAM=tricore | COMPILER=gcc
+tc375_mcal_adapter | ARCH=aurix | ARCH_FAM=tricore | COMPILER=tasking
+tc399_trb | ARCH=aurix | ARCH_FAM=tricore | COMPILER=gcc
+tmdx570lc43hdk | ARCH=arm_cr4 | ARCH_FAM=arm | COMPILER=
+tmdx570ls12hdk | ARCH=arm_cr4 | ARCH_FAM=arm | COMPILER=
+traveo_s6j328c | ARCH=arm_cr4 | ARCH_FAM=arm | COMPILER=
+zynq_zc702 | ARCH=armv7_ar | ARCH_FAM=arm | COMPILER=
+
+Module tokens and source locations
+----------------------------------
+BSWM | system\BswM
+CAL | system\Cal
+CANIF | communication\CanIf;communication\Xcp
+CANNM | communication\CanNm
+CANSM | communication\CanSM
+CANSM_EXTENSION | communication\CanSM
+CANTP | communication\CanTp
+CANTRCV | drivers\CanTrcv
+CDD_LINSLV | cdd\LinSlv
+COM | communication\Com
+COMM | communication\ComM
+CPL | system\Cpl
+CRC | safety_security\SafeLib\Crc
+DCM | diagnostic\Dcm
+DEM | diagnostic\Dem
+DEM_EXTENSION | diagnostic\Dem
+DET | diagnostic\Det
+DLT | diagnostic\Dlt
+DMA | drivers
+DOIP | communication\DoIP
+E2E | safety_security\SafeLib\E2E
+EA | memory\Ea
+ECUM_FIXED | system\EcuM
+ECUM_FLEXIBLE | system\EcuM
+EEP | drivers\Eep
+ETHIF | communication\EthIf
+ETHSM | communication\EthSM
+ETHTSYN | communication\EthTSyn
+FEE | memory\Fee
+FIM | diagnostic\FiM
+FLS | drivers\Fls
+FR | drivers\Fr
+FRIF | communication\FrIf
+FRNM | communication\FrNm
+FRSM | communication\FrSM
+FRTP | communication\FrTp
+ICU | drivers
+IOHWAB | Peripherals\IoHwAb
+IPDUM | communication\IpduM
+J1939TP | communication\J1939Tp
+KERNEL | drivers
+LDCOM | communication\LdCom
+LIN | drivers
+LINIF | communication\LinIf
+LINSM | communication\LinSM
+LINTP | communication\LinIf
+LINUXOS | system\LinuxOs
+LINUXOS_DB | system\LinuxOs
+LWIP | communication
+MCU | system\LinuxOs
+MEMIF | memory\MemIf
+NM | communication\Nm
+NM_EXTENSION | communication\Nm
+NVM | memory\NvM
+OCU | drivers
+OSEKNM | communication\OsekNm
+PDUR | communication\PduR
+QUEUE | datastructures\Queue
+RAMTST | memory\RamTst
+RTE | datastructures\Queue
+SAFEQ | datastructures\Safety_Queue
+SCHM | system\SchM
+SD | communication\SD
+SECOC | communication\SecOC
+SOAD | communication\SoAd;communication\Xcp
+STBM | system\StbM
+TCF | common\tcf
+TCPIP | communication\TcpIp
+UDPNM | communication\UdpNm
+WDGIF | safety_security\WdgIf
+WDGM | safety_security\WdgM
+XCP | communication\Xcp
+
+Configuration files
+-------------------
+base\compiler\Compiler_Cfg.h
+boards\generic\CanTp_Cfg.c
+boards\generic\CanTp_Cfg.h
+boards\generic\Compiler_Cfg.h
+boards\generic\Crc_Cfg.h
+boards\generic\Dcm_Cfg.h
+boards\generic\Dcm_LCfg.c
+boards\generic\Dem_Cfg.h
+boards\generic\Dem_LCfg.c
+boards\generic\Det_Cfg.c
+boards\generic\Det_Cfg.h
+boards\generic\Ea_Cfg.h
+boards\generic\Ea_Lcfg.c
+boards\generic\EcuM_Cfg.h
+boards\generic\EcuM_PBcfg.c
+boards\generic\Fee_Cfg.c
+boards\generic\Fee_Cfg.h
+boards\generic\Fee_Memory_Cfg.h
+boards\generic\Mcu_Arc_Cfg.c
+boards\generic\Mcu_Arc_Cfg.h
+boards\generic\Mcu_Cfg.h
+boards\generic\MemIf_Cfg.h
+boards\generic\NvM_Cfg.c
+boards\generic\NvM_Cfg.h
+boards\generic\RamTst_Cfg.c
+boards\generic\RamTst_Cfg.h
+boards\generic\SchM_cfg.h
+boards\gnulinux\Adc_ConfigTypes.h
+boards\gnulinux\config\Dcm_Cfg.h
+boards\gnulinux\config\EcuM_Cfg.h
+boards\gnulinux\config\EcuM_Generated_Types.h
+boards\gnulinux\config\Fls_Cfg.c
+boards\gnulinux\config\Fls_Cfg.h
+boards\gnulinux\config\Wdg_Cfg.h
+boards\gnulinux\config\Wdg_Lcfg.c
+boards\jacinto5e\config\Eep_Cfg.h
+boards\jacinto5e\config\Eep_Lcfg.c
+boards\jacinto5e\config\Fls_Cfg.c
+boards\jacinto5e\config\Fls_Cfg.h
+boards\jacinto5\config\Eep_Cfg.h
+boards\jacinto5\config\Eep_Lcfg.c
+boards\jacinto5\config\Fls_Cfg.c
+boards\jacinto5\config\Fls_Cfg.h
+boards\jacinto6_vayu_evm\config\I2c_Cfg.h
+boards\jacinto6_vayu_evm\config\I2c_LCfg.c
+boards\mpc5516it\config\Dma_Cfg.c
+boards\mpc5516it\config\Dma_Cfg.h
+boards\mpc5516it\config\Eep_Cfg.h
+boards\mpc5516it\config\Eep_Lcfg.c
+boards\mpc5516it\config\Fls_Cfg.c
+boards\mpc5516it\config\Fls_Cfg.h
+boards\mpc5516it\config\Fls_SST25xx_Cfg.c
+boards\mpc5516it\config\Fls_SST25xx_Cfg.h
+boards\mpc5516it\config\Mcu_Arc_Cfg.c
+boards\mpc5516it\config\Mcu_Arc_Cfg.h
+boards\mpc5516it\config\Spi_Cfg.h
+boards\mpc5516it\config\Spi_Lcfg.c
+boards\mpc5516it\config\Wdg_Cfg.h
+boards\mpc5516it\config\Wdg_Lcfg.c
+boards\mpc5567qrtech\config\Dma_Cfg.c
+boards\mpc5567qrtech\config\Dma_Cfg.h
+boards\mpc5567qrtech\config\Fls_Cfg.c
+boards\mpc5567qrtech\config\Fls_Cfg.h
+boards\mpc5567qrtech\config\Wdg_Cfg.h
+boards\mpc5567qrtech\config\Wdg_Lcfg.c
+boards\mpc5604b_xpc560b\config\Eep_Cfg.h
+boards\mpc5604b_xpc560b\config\Eep_Lcfg.c
+boards\mpc5604b_xpc560b\config\Fls_Cfg.c
+boards\mpc5604b_xpc560b\config\Fls_Cfg.h
+boards\mpc5604b_xpc560b\config\Wdg_Cfg.h
+boards\mpc5604b_xpc560b\config\Wdg_Lcfg.c
+boards\mpc5606b_xpc560b\config\Dma_Cfg.c
+boards\mpc5606b_xpc560b\config\Dma_Cfg.h
+boards\mpc5606b_xpc560b\config\Eep_Cfg.h
+boards\mpc5606b_xpc560b\config\Eep_Lcfg.c
+boards\mpc5606b_xpc560b\config\Fls_Cfg.c
+boards\mpc5606b_xpc560b\config\Fls_Cfg.h
+boards\mpc5606b_xpc560b\config\Wdg_Cfg.h
+boards\mpc5606b_xpc560b\config\Wdg_Lcfg.c
+boards\mpc5606s_xpc560s\config\Dma_Cfg.c
+boards\mpc5606s_xpc560s\config\Dma_Cfg.h
+boards\mpc5606s_xpc560s\config\Eep_Cfg.h
+boards\mpc5606s_xpc560s\config\Eep_Lcfg.c
+boards\mpc5606s_xpc560s\config\Fls_Cfg.c
+boards\mpc5606s_xpc560s\config\Fls_Cfg.h
+boards\mpc5606s_xpc560s\config\Wdg_Cfg.h
+boards\mpc5606s_xpc560s\config\Wdg_Lcfg.c
+boards\mpc5607b_xpc560b\config\Dma_Cfg.c
+boards\mpc5607b_xpc560b\config\Dma_Cfg.h
+boards\mpc5607b_xpc560b\config\Eep_Cfg.h
+boards\mpc5607b_xpc560b\config\Eep_Lcfg.c
+boards\mpc5607b_xpc560b\config\Fls_Cfg.c
+boards\mpc5607b_xpc560b\config\Fls_Cfg.h
+boards\mpc5607b_xpc560b\config\Wdg_Cfg.h
+boards\mpc5607b_xpc560b\config\Wdg_Lcfg.c
+boards\mpc5634m_trk\config\Dma_Cfg.c
+boards\mpc5634m_trk\config\Dma_Cfg.h
+boards\mpc5634m_trk\config\Eep_Cfg.h
+boards\mpc5634m_trk\config\Eep_Lcfg.c
+boards\mpc5634m_trk\config\Fls_Cfg.c
+boards\mpc5634m_trk\config\Fls_Cfg.h
+boards\mpc5634m_trk\config\Wdg_Cfg.h
+boards\mpc5634m_trk\config\Wdg_Lcfg.c
+boards\mpc5643l_spc56l\config\Eep_Cfg.h
+boards\mpc5643l_spc56l\config\Eep_Lcfg.c
+boards\mpc5643l_spc56l\config\Fls_Cfg.c
+boards\mpc5643l_spc56l\config\Fls_Cfg.h
+boards\mpc5643l_spc56l\config\Wdg_Cfg.h
+boards\mpc5643l_spc56l\config\Wdg_Lcfg.c
+boards\mpc5644a_xpc564a\config\Dma_Cfg.c
+boards\mpc5644a_xpc564a\config\Dma_Cfg.h
+boards\mpc5644a_xpc564a\config\Eep_Cfg.h
+boards\mpc5644a_xpc564a\config\Eep_Lcfg.c
+boards\mpc5644a_xpc564a\config\Fls_Cfg.c
+boards\mpc5644a_xpc564a\config\Fls_Cfg.h
+boards\mpc5644a_xpc564a\config\Wdg_Cfg.h
+boards\mpc5644a_xpc564a\config\Wdg_Lcfg.c
+boards\mpc5645s_demo_v2\config\Dma_Cfg.c
+boards\mpc5645s_demo_v2\config\Dma_Cfg.h
+boards\mpc5645s_demo_v2\config\Eep_Cfg.h
+boards\mpc5645s_demo_v2\config\Eep_Lcfg.c
+boards\mpc5645s_demo_v2\config\Fls_Cfg.c
+boards\mpc5645s_demo_v2\config\Fls_Cfg.h
+boards\mpc5645s_demo_v2\config\Mcu_Arc_Cfg.c
+boards\mpc5645s_demo_v2\config\Mcu_Arc_Cfg.h
+boards\mpc5645s_demo_v2\config\Wdg_Cfg.h
+boards\mpc5645s_demo_v2\config\Wdg_Lcfg.c
+boards\mpc5646b_xpc564xbc\config\Dma_Cfg.c
+boards\mpc5646b_xpc564xbc\config\Dma_Cfg.h
+boards\mpc5646b_xpc564xbc\config\Eep_Cfg.h
+boards\mpc5646b_xpc564xbc\config\Eep_Lcfg.c
+boards\mpc5646b_xpc564xbc\config\Fls_Cfg.c
+boards\mpc5646b_xpc564xbc\config\Fls_Cfg.h
+boards\mpc5646b_xpc564xbc\config\Mcu_Arc_Cfg.h
+boards\mpc5646b_xpc564xbc\config\Wdg_Cfg.h
+boards\mpc5646b_xpc564xbc\config\Wdg_Lcfg.c
+boards\mpc5668_gkit\config\Dma_Cfg.c
+boards\mpc5668_gkit\config\Dma_Cfg.h
+boards\mpc5668_gkit\config\Eep_Cfg.h
+boards\mpc5668_gkit\config\Eep_Lcfg.c
+boards\mpc5668_gkit\config\Fls_Cfg.c
+boards\mpc5668_gkit\config\Fls_Cfg.h
+boards\mpc5668_gkit\config\Wdg_Cfg.h
+boards\mpc5668_gkit\config\Wdg_Lcfg.c
+boards\mpc5744p_mmb\config\Eep_Cfg.h
+boards\mpc5744p_mmb\config\Eep_Lcfg.c
+boards\mpc5744p_mmb\config\Fls_Cfg.c
+boards\mpc5744p_mmb\config\Fls_Cfg.h
+boards\mpc5744p_mmb\config\Wdg_Cfg.h
+boards\mpc5744p_mmb\config\Wdg_Lcfg.c
+boards\mpc5746c_mpc574xg_mb\config\Eep_Cfg.h
+boards\mpc5746c_mpc574xg_mb\config\Eep_Lcfg.c
+boards\mpc5746c_mpc574xg_mb\config\Fls_Cfg.c
+boards\mpc5746c_mpc574xg_mb\config\Fls_Cfg.h
+boards\mpc5748g_mpc574xg_mb\config\Eep_Cfg.h
+boards\mpc5748g_mpc574xg_mb\config\Eep_Lcfg.c
+boards\mpc5748g_mpc574xg_mb\config\Fls_Cfg.c
+boards\mpc5748g_mpc574xg_mb\config\Fls_Cfg.h
+boards\mpc5777c_mpc57xx_mb\config\Dma_Cfg.c
+boards\mpc5777c_mpc57xx_mb\config\Dma_Cfg.h
+boards\mpc5777c_mpc57xx_mb\config\Eep_Cfg.h
+boards\mpc5777c_mpc57xx_mb\config\Eep_Lcfg.c
+boards\mpc5777c_mpc57xx_mb\config\Fls_Cfg.c
+boards\mpc5777c_mpc57xx_mb\config\Fls_Cfg.h
+boards\mpc5777c_mpc57xx_mb\config\Wdg_Cfg.h
+boards\mpc5777c_mpc57xx_mb\config\Wdg_Lcfg.c
+boards\mpc5777m_mmb\config\Eep_Cfg.h
+boards\mpc5777m_mmb\config\Eep_Lcfg.c
+boards\mpc5777m_mmb\config\Fls_Cfg.c
+boards\mpc5777m_mmb\config\Fls_Cfg.h
+boards\mpc5777m_mmb\config\Wdg_Cfg.h
+boards\mpc5777m_mmb\config\Wdg_Lcfg.c
+boards\no_os\config\Dcm_Cfg.h
+boards\no_os\config\EcuM_Cfg.h
+boards\no_os\config\EcuM_Generated_Types.h
+boards\no_os\config\Fls_Cfg.c
+boards\no_os\config\Fls_Cfg.h
+boards\no_os\config\Wdg_Cfg.h
+boards\no_os\config\Wdg_Lcfg.c
+boards\rh850f1l\config\Eep_Cfg.h
+boards\rh850f1l\config\Eep_Lcfg.c
+boards\s32k148_evbq176\config\Eep_Cfg.h
+boards\s32k148_evbq176\config\Eep_Lcfg.c
+boards\spc560b54_spc56xxmb\config\Dma_Cfg.c
+boards\spc560b54_spc56xxmb\config\Dma_Cfg.h
+boards\spc560b54_spc56xxmb\config\Eep_Cfg.h
+boards\spc560b54_spc56xxmb\config\Eep_Lcfg.c
+boards\spc560b54_spc56xxmb\config\Fls_Cfg.c
+boards\spc560b54_spc56xxmb\config\Fls_Cfg.h
+boards\spc560b54_spc56xxmb\config\Wdg_Cfg.h
+boards\spc560b54_spc56xxmb\config\Wdg_Lcfg.c
+boards\spc56el70_spc56l\config\Eep_Cfg.h
+boards\spc56el70_spc56l\config\Eep_Lcfg.c
+boards\spc56el70_spc56l\config\Fls_Cfg.c
+boards\spc56el70_spc56l\config\Fls_Cfg.h
+boards\spc56el70_spc56l\config\Wdg_Cfg.h
+boards\spc56el70_spc56l\config\Wdg_Lcfg.c
+boards\stm32_stm3210c\config\Fls_Cfg.c
+boards\stm32_stm3210c\config\Fls_Cfg.h
+boards\stm32_stm3210c\config\Wdg_Cfg.h
+boards\stm32_stm3210c\config\Wdg_Lcfg.c
+boards\tmdx570lc43hdk\config\Eep_Cfg.h
+boards\tmdx570lc43hdk\config\Eep_Lcfg.c
+boards\tmdx570lc43hdk\config\Fls_Cfg.c
+boards\tmdx570lc43hdk\config\Fls_Cfg.h
+boards\tmdx570ls12hdk\config\Eep_Cfg.h
+boards\tmdx570ls12hdk\config\Eep_Lcfg.c
+boards\tmdx570ls12hdk\config\Fls_Cfg.c
+boards\tmdx570ls12hdk\config\Fls_Cfg.h
+boards\traveo_s6j328c\config\Eep_Cfg.h
+boards\traveo_s6j328c\config\Eep_Lcfg.c
+boards\zynq_zc702\config\Eep_Cfg.h
+boards\zynq_zc702\config\Eep_Lcfg.c
+boards\zynq_zc702\config\Fls_Cfg.c
+boards\zynq_zc702\config\Fls_Cfg.h
+cdd\DltUartCom\src\DltUartCom_Cfg.h
+common\tcf\Tcf_Cfg.c
+common\tcf\Tcf_Cfg.h
+communication\CanIf\inc\CanIf_ConfigTypes.h
+communication\CanNm\inc\CanNm_ConfigTypes.h
+communication\CanSM\inc\CanSM_ConfigTypes.h
+communication\ComM\inc\ComM_ConfigTypes.h
+communication\FrNm\inc\FrNm_ConfigTypes.h
+communication\J1939Tp\inc\J1939Tp_ConfigTypes.h
+communication\LinSM\inc\LinSM_ConfigTypes.h
+communication\Nm\inc\Nm_ConfigTypes.h
+communication\OsekNm\inc\OsekNm_ConfigTypes.h
+communication\TcpIp\inc\TcpIp_ConfigTypes.h
+communication\UdpNm\inc\UdpNm_ConfigTypes.h
+communication\Xcp\inc\Xcp_ConfigTypes.h
+diagnostic\Dcm\inc\Dcm_Lcfg.h
+diagnostic\Dem\inc\Dem_Lcfg.h
+drivers\CanTrcv\CanTrcv_ConfigTypes.h
+drivers\Fls\Fls_ConfigTypes.h
+include\arm\armv7_ar\Adc_ConfigTypes.h
+include\arm\armv7_m\Adc_ConfigTypes.h
+include\arm\armv7_m\Mcu_ConfigTypes.h
+include\arm\armv7_m\Port_ConfigTypes.h
+include\arm\armv7_m\Pwm_ConfigTypes.h
+include\Eep_ConfigTypes.h
+include\Gpt_ConfigTypes.h
+include\hc1x\Adc_ConfigTypes.h
+include\Lin_ConfigTypes.h
+memory\Fee\inc\Fee_ConfigTypes.h
+memory\NvM\inc\NvM_ConfigTypes.h
+safety_security\WdgM\inc\WdgM_ConfigTypes.h
+system\EcuM\src\EcuM_Generated_Types.h

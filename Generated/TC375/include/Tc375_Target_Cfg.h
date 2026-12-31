@@ -1,0 +1,11 @@
+#ifndef TC375_TARGET_CFG_H
+#define TC375_TARGET_CFG_H
+#define TC375_CFG_AURIX 1
+#define TC375_CFG_TC3XX 1
+#define TC375_CFG_TC375 1
+#define TC375_CFG_TRICORE 1
+#define TC375_USE_MCU 1
+#define TC375_USE_PORT 1
+#define TC375_USE_DIO 1
+#define TC375_USE_CAN 1
+#endif

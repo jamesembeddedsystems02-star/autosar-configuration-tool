@@ -1,0 +1,13 @@
+Category,Peripheral,Count/Scope,AUTOSAR Mapping,Notes
+CPU,TriCore,3,300 MHz,Device family feature; exact derivative/package must be confirmed
+CAN,MCMCAN,up to feature-package count,CAN FD,Map AUTOSAR Can controllers to MCMCAN nodes using vendor/iLLD symbols
+LIN/UART,ASCLIN,multiple,LIN/UART,AUTOSAR Lin uses ASCLIN; UART is exposed through target adapter/CDD
+SPI,QSPI,multiple,SPI,AUTOSAR Spi channels/jobs map to QSPI
+ADC,EVADC,multiple groups,ADC,AUTOSAR Adc channels/groups map to EVADC
+Timer,GTM,1 subsystem,GPT/PWM/ICU/OCU,Preferred timing target for AUTOSAR timer-related MCAL
+Timer,CCU6/GPT12/STM,multiple,timer,Available as target resources; mapping is project-specific
+Ethernet,GETH,feature dependent,Ethernet,Map AUTOSAR Eth when enabled for selected derivative
+Flash,PFLASH/DFLASH,on-chip,Flash,Fls algorithms and erase/write sequences remain vendor supplied
+Security,HSM,eVita Full capable family,Crypto,Requires Infineon HSM firmware/MCAL or user implementation
+Safety,SMU,1,Safety,Exposed as target-specific safety peripheral; not a standard AUTOSAR MCAL module
+DMA,DMA,128 channels family capability,DMA,Project-specific CDD/low-level service

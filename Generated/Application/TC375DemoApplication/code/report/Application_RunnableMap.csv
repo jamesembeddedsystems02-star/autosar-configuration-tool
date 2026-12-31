@@ -1,0 +1,4 @@
+Swc,Runnable,Symbol,EventType,PeriodMs,Ecu,Core,OsTask
+"VehicleStateProvider","VehicleStateProvider_10ms","VehicleStateProvider_10ms","Timing","10","TC375_ECU","0","Task_10ms"
+"TorqueController","TorqueController_10ms","TorqueController_10ms","Timing","10","TC375_ECU","1","Task_10ms_Core1"
+"DiagnosticManager","Diagnostic_ReadData","Diagnostic_ReadData","OperationInvoked","","TC375_ECU","0","Task_Diag"

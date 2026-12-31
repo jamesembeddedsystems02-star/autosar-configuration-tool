@@ -1,0 +1,4 @@
+DTC,Name,InitialStatus,Description
+0xC10001,CAN_Communication_Fault,0x08,MCMCAN communication supervision example
+0xC10101,Sensor_Plausibility,0x00,Sensor range/plausibility example
+0xC10201,Overtemperature,0x00,Temperature threshold example

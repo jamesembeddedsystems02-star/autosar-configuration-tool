@@ -1,0 +1,8 @@
+#ifndef TC375_PERIODIC_TX_CFG_H
+#define TC375_PERIODIC_TX_CFG_H
+
+#define TC375_PERIODIC_TX_CAN_ID       ((uint32)@CAN_TX_ID@U)
+#define TC375_PERIODIC_TX_PERIOD_MS    ((uint32)@CAN_TX_PERIOD_MS@U)
+#define TC375_PERIODIC_TX_DLC          ((uint8)@CAN_TX_DLC@U)
+
+#endif

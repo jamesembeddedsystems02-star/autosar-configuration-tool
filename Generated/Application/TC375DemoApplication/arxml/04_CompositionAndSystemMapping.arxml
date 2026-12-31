@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AUTOSAR xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://autosar.org/schema/r4.0">
+  <AR-PACKAGES>
+    <AR-PACKAGE>
+      <SHORT-NAME>Application</SHORT-NAME>
+      <AR-PACKAGES>
+        <AR-PACKAGE>
+          <SHORT-NAME>Compositions</SHORT-NAME>
+          <ELEMENTS>
+            <COMPOSITION-SW-COMPONENT-TYPE>
+              <SHORT-NAME>VehicleApplicationComposition</SHORT-NAME>
+              <COMPONENTS>
+                <SW-COMPONENT-PROTOTYPE>
+                  <SHORT-NAME>VehicleStateProvider_Inst</SHORT-NAME>
+                  <TYPE-TREF DEST="APPLICATION-SW-COMPONENT-TYPE">/Application/SwcTypes/VehicleStateProvider</TYPE-TREF>
+                </SW-COMPONENT-PROTOTYPE>
+                <SW-COMPONENT-PROTOTYPE>
+                  <SHORT-NAME>TorqueController_Inst</SHORT-NAME>
+                  <TYPE-TREF DEST="APPLICATION-SW-COMPONENT-TYPE">/Application/SwcTypes/TorqueController</TYPE-TREF>
+                </SW-COMPONENT-PROTOTYPE>
+                <SW-COMPONENT-PROTOTYPE>
+                  <SHORT-NAME>DiagnosticManager_Inst</SHORT-NAME>
+                  <TYPE-TREF DEST="APPLICATION-SW-COMPONENT-TYPE">/Application/SwcTypes/DiagnosticManager</TYPE-TREF>
+                </SW-COMPONENT-PROTOTYPE>
+              </COMPONENTS>
+              <CONNECTORS>
+                <ASSEMBLY-SW-CONNECTOR>
+                  <SHORT-NAME>VehicleState_Conn</SHORT-NAME>
+                  <PROVIDER-IREF>
+                    <CONTEXT-COMPONENT-REF DEST="SW-COMPONENT-PROTOTYPE">/Application/Compositions/VehicleApplicationComposition/VehicleStateProvider_Inst</CONTEXT-COMPONENT-REF>
+                    <TARGET-P-PORT-REF DEST="P-PORT-PROTOTYPE">/Application/SwcTypes/VehicleStateProvider/VehicleState_P</TARGET-P-PORT-REF>
+                  </PROVIDER-IREF>
+                  <REQUESTER-IREF>
+                    <CONTEXT-COMPONENT-REF DEST="SW-COMPONENT-PROTOTYPE">/Application/Compositions/VehicleApplicationComposition/TorqueController_Inst</CONTEXT-COMPONENT-REF>
+                    <TARGET-R-PORT-REF DEST="R-PORT-PROTOTYPE">/Application/SwcTypes/TorqueController/VehicleState_R</TARGET-R-PORT-REF>
+                  </REQUESTER-IREF>
+                </ASSEMBLY-SW-CONNECTOR>
+              </CONNECTORS>
+            </COMPOSITION-SW-COMPONENT-TYPE>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>EcuInstances</SHORT-NAME>
+          <ELEMENTS>
+            <ECU-INSTANCE>
+              <SHORT-NAME>TC375_ECU</SHORT-NAME>
+            </ECU-INSTANCE>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>Systems</SHORT-NAME>
+          <ELEMENTS>
+            <SYSTEM>
+              <SHORT-NAME>TC375DemoApplication_System</SHORT-NAME>
+              <CATEGORY>SYSTEM_DESCRIPTION</CATEGORY>
+              <ROOT-SOFTWARE-COMPOSITIONS>
+                <ROOT-SW-COMPOSITION-PROTOTYPE>
+                  <SHORT-NAME>VehicleApplicationComposition_Root</SHORT-NAME>
+                  <SOFTWARE-COMPOSITION-TREF DEST="COMPOSITION-SW-COMPONENT-TYPE">/Application/Compositions/VehicleApplicationComposition</SOFTWARE-COMPOSITION-TREF>
+                </ROOT-SW-COMPOSITION-PROTOTYPE>
+              </ROOT-SOFTWARE-COMPOSITIONS>
+              <MAPPINGS>
+                <SYSTEM-MAPPING>
+                  <SHORT-NAME>TC375DemoApplication_Mapping</SHORT-NAME>
+                  <SW-MAPPINGS>
+                    <SWC-TO-ECU-MAPPING>
+                      <SHORT-NAME>Map_VehicleStateProvider_Inst_1</SHORT-NAME>
+                      <COMPONENT-IREF>
+                        <CONTEXT-COMPOSITION-REF DEST="COMPOSITION-SW-COMPONENT-TYPE">/Application/Compositions/VehicleApplicationComposition</CONTEXT-COMPOSITION-REF>
+                        <TARGET-COMPONENT-REF DEST="SW-COMPONENT-PROTOTYPE">/Application/Compositions/VehicleApplicationComposition/VehicleStateProvider_Inst</TARGET-COMPONENT-REF>
+                      </COMPONENT-IREF>
+                      <ECU-INSTANCE-REF DEST="ECU-INSTANCE">/Application/EcuInstances/TC375_ECU</ECU-INSTANCE-REF>
+                    </SWC-TO-ECU-MAPPING>
+                    <SWC-TO-ECU-MAPPING>
+                      <SHORT-NAME>Map_TorqueController_Inst_2</SHORT-NAME>
+                      <COMPONENT-IREF>
+                        <CONTEXT-COMPOSITION-REF DEST="COMPOSITION-SW-COMPONENT-TYPE">/Application/Compositions/VehicleApplicationComposition</CONTEXT-COMPOSITION-REF>
+                        <TARGET-COMPONENT-REF DEST="SW-COMPONENT-PROTOTYPE">/Application/Compositions/VehicleApplicationComposition/TorqueController_Inst</TARGET-COMPONENT-REF>
+                      </COMPONENT-IREF>
+                      <ECU-INSTANCE-REF DEST="ECU-INSTANCE">/Application/EcuInstances/TC375_ECU</ECU-INSTANCE-REF>
+                    </SWC-TO-ECU-MAPPING>
+                    <SWC-TO-ECU-MAPPING>
+                      <SHORT-NAME>Map_DiagnosticManager_Inst_3</SHORT-NAME>
+                      <COMPONENT-IREF>
+                        <CONTEXT-COMPOSITION-REF DEST="COMPOSITION-SW-COMPONENT-TYPE">/Application/Compositions/VehicleApplicationComposition</CONTEXT-COMPOSITION-REF>
+                        <TARGET-COMPONENT-REF DEST="SW-COMPONENT-PROTOTYPE">/Application/Compositions/VehicleApplicationComposition/DiagnosticManager_Inst</TARGET-COMPONENT-REF>
+                      </COMPONENT-IREF>
+                      <ECU-INSTANCE-REF DEST="ECU-INSTANCE">/Application/EcuInstances/TC375_ECU</ECU-INSTANCE-REF>
+                    </SWC-TO-ECU-MAPPING>
+                  </SW-MAPPINGS>
+                </SYSTEM-MAPPING>
+              </MAPPINGS>
+            </SYSTEM>
+          </ELEMENTS>
+        </AR-PACKAGE>
+      </AR-PACKAGES>
+    </AR-PACKAGE>
+  </AR-PACKAGES>
+</AUTOSAR>

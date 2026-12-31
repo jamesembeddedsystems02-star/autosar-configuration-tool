@@ -1,0 +1,39 @@
+{
+  "version": "1.8.1",
+  "artifact": "TC375 UDS MCMCAN ADS integration package",
+  "standalone_project": {
+    "c_files": 12,
+    "header_files": 10,
+    "arxml_files": 1,
+    "unresolved_tokens": [],
+    "xml_errors": [],
+    "ads_helper_files": [
+      "ads/README_ADS.md",
+      "ads/Prepare_ADS_Project.cmd",
+      "ads/Cpu0_Main_ADS.c",
+      "ads/Prepare_ADS_Project.ps1"
+    ],
+    "ads_bootstrap_checks": {
+      "checks_project": true,
+      "checks_cproject": true,
+      "clones_base": true,
+      "patches_include": true,
+      "patches_define": true,
+      "replaces_cpu0": true,
+      "disables_loopback": true
+    }
+  },
+  "host_build": {
+    "cmake": "PASS",
+    "c99_smoke_test": "PASS",
+    "failures": 0
+  },
+  "target_build": {
+    "ads_tasking_build": "NOT_RUN_IN_LINUX_ENVIRONMENT",
+    "strategy": "clone a locally working MCMCAN_1_KIT_TC375_LK project so exact iLLD/startup/linker/compiler metadata are preserved"
+  },
+  "hardware_notes": [
+    "external CAN bus required; official base example is loopback",
+    "verify CAN transceiver wiring/enable and pin-map symbols before flashing"
+  ]
+}

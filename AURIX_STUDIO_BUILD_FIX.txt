@@ -1,0 +1,12 @@
+AURIX DEVELOPMENT STUDIO EXPORT FIX
+===================================
+
+The TC375 ADS project generator now:
+- Preserves the verified TC375 Lite Kit startup, linker scripts and iLLD library set.
+- Adds Generated/Autosar/MCAL/include to every inherited CDT includePath option (TASKING/GCC Debug/Release).
+- Normalizes ADS build paths to TC375_AUTOSAR_ADS even when the base project's .project name and buildPath alias differ.
+- Patches launch/winIDEA ELF references to TC375_AUTOSAR_ADS.elf.
+- Supports the CAN0 Node0 Lite Kit profile: TX P20.8, RX P20.7, TLE9251 STB P20.6.
+- Generates periodic standard CAN ID 0x123, 500 kbit/s, DLC 8, 500 ms.
+
+A real AURIX GCC/TASKING compiler invocation must be run inside AURIX Development Studio on the target workstation.

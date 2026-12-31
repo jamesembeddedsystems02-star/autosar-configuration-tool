@@ -1,0 +1,4 @@
+Composition,InstanceName,SwcType,Ecu,Core,OsTask,Priority
+"VehicleApplicationComposition","VehicleStateProvider_Inst","VehicleStateProvider","TC375_ECU","0","Task_10ms","10"
+"VehicleApplicationComposition","TorqueController_Inst","TorqueController","TC375_ECU","1","Task_10ms_Core1","10"
+"VehicleApplicationComposition","DiagnosticManager_Inst","DiagnosticManager","TC375_ECU","0","Task_Diag","8"

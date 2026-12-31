@@ -1,0 +1,220 @@
+{
+  "overall": "PASS",
+  "checks": [
+    {
+      "check": "XML/ARXML well-formed",
+      "status": "PASS",
+      "detail": "68 files parsed"
+    },
+    {
+      "check": "ActiveTarget Board",
+      "status": "PASS",
+      "detail": "KIT_A2G_TC375_LITE"
+    },
+    {
+      "check": "ActiveTarget CanController",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "check": "ActiveTarget CanNode",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "check": "ActiveTarget CanBaudrate",
+      "status": "PASS",
+      "detail": "500000"
+    },
+    {
+      "check": "ActiveTarget CanTxId",
+      "status": "PASS",
+      "detail": "0x123U"
+    },
+    {
+      "check": "ActiveTarget CanTxPeriodMs",
+      "status": "PASS",
+      "detail": "500"
+    },
+    {
+      "check": "ActiveTarget CanTxDlc",
+      "status": "PASS",
+      "detail": "8"
+    },
+    {
+      "check": "CAN nominal bitrate 500 kbit/s",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "CAN0 Node 0 Tx pin P20.8",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "CAN0 Node 0 Rx pin P20.7",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "TLE9251 STB P20.6",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Periodic CAN ID 0x123U",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Periodic CAN period 500 ms",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Periodic CAN DLC 8",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Reference confirms TX P20.8 symbol",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Reference confirms RX P20.7 symbol",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Reference confirms STB P20.6",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "iLLD API exists: IfxCan_Can_initModuleConfig",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "iLLD API exists: IfxCan_Can_initModule",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "iLLD API exists: IfxCan_Can_initNodeConfig",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "iLLD API exists: IfxCan_Can_initNode",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "iLLD API exists: IfxCan_Can_sendMessage",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "iLLD API exists: IfxStm_getTicksFromMilliseconds",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "iLLD API exists: IfxStm_get",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "No unresolved generator tokens",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "CAN module uses CAN0",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "CAN bus loopback disabled",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "CAN standard-ID limit enforced",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Transceiver enters normal mode",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Scheduler is non-blocking STM-based",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Periodic payload counter present",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "ADS CPU0 calls MCAL init",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "ADS CPU0 calls periodic Tx init",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "ADS CPU0 services periodic Tx",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Original CAN init disabled in ready ADS",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "TASKING Debug MCAL include injected",
+      "status": "PASS",
+      "detail": "count=2"
+    },
+    {
+      "check": "ADS project renamed",
+      "status": "PASS",
+      "detail": "TC375_AUTOSAR_ADS"
+    },
+    {
+      "check": "C# lexical balance: GenerateTC375McalAdapter.cs",
+      "status": "PASS",
+      "detail": "():0, []:0, {}:0"
+    },
+    {
+      "check": "C# lexical balance: ConfigureTC375.cs",
+      "status": "PASS",
+      "detail": "():0, []:0, {}:0"
+    },
+    {
+      "check": "C# lexical balance: GenerateTC375AutosarAdsProject.cs",
+      "status": "PASS",
+      "detail": "():0, []:0, {}:0"
+    },
+    {
+      "check": "ADS generator finds CDT options by valueType",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "ADS generator uses workspace MCAL include",
+      "status": "PASS",
+      "detail": ""
+    }
+  ]
+}

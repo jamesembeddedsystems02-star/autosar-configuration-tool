@@ -1,0 +1,114 @@
+AUTOSAR Configurator - C Code Generation Report
+Generated: 2026-09-17 07:43:52
+Output: C:\Users\JAMES\Downloads\Autosar-Configurator-TC375-AURIX-Studio-BuildReady\Autosar-Configurator-TC375-LiteKit-MCAL-CAN123\Generated\EcucSnapshot
+GenerateConfiguredOnly: False
+Modules: 99
+Containers: 23
+Parameters/References: 49
+
+MODULE SUMMARY
+Adc: containers=4, entries=8, source=Adc_Template.arxml
+ArtiGeneric: containers=0, entries=0, source=ArtiGeneric_Template.arxml
+ArtiHardware: containers=0, entries=0, source=ArtiHardware_Template.arxml
+Arti: containers=0, entries=0, source=Arti_Template.arxml
+BswM: containers=0, entries=0, source=BswM_Template.arxml
+CanIf: containers=0, entries=0, source=CanIf_Template.arxml
+CanNm: containers=0, entries=0, source=CanNm_Template.arxml
+CanSM: containers=0, entries=0, source=CanSM_Template.arxml
+CanTp: containers=0, entries=0, source=CanTp_Template.arxml
+CanTrcv: containers=0, entries=0, source=CanTrcv_Template.arxml
+CanTSyn: containers=0, entries=0, source=CanTSyn_Template.arxml
+Can: containers=5, entries=16, source=Can_Template.arxml
+Cdd: containers=0, entries=0, source=Cdd_Template.arxml
+ComM: containers=0, entries=0, source=ComM_Template.arxml
+Com: containers=0, entries=0, source=Com_Template.arxml
+CorTst: containers=0, entries=0, source=CorTst_Template.arxml
+Crc: containers=0, entries=0, source=Crc_Template.arxml
+CryIf: containers=0, entries=0, source=CryIf_Template.arxml
+Crypto: containers=0, entries=0, source=Crypto_Template.arxml
+Csm: containers=0, entries=0, source=Csm_Template.arxml
+Dcm: containers=0, entries=0, source=Dcm_Template.arxml
+Dem: containers=0, entries=0, source=Dem_Template.arxml
+Det: containers=0, entries=0, source=Det_Template.arxml
+Dio: containers=0, entries=0, source=Dio_Template.arxml
+Dlt: containers=0, entries=0, source=Dlt_Template.arxml
+DoIP: containers=0, entries=0, source=DoIP_Template.arxml
+Ea: containers=0, entries=0, source=Ea_Template.arxml
+EcuC: containers=9, entries=8, source=EcuC_Template.arxml
+EcuM: containers=0, entries=0, source=EcuM_Template.arxml
+Eep: containers=0, entries=0, source=Eep_Template.arxml
+EthIf: containers=0, entries=0, source=EthIf_Template.arxml
+EthSM: containers=0, entries=0, source=EthSM_Template.arxml
+EthSwt: containers=0, entries=0, source=EthSwt_Template.arxml
+EthTrcv: containers=0, entries=0, source=EthTrcv_Template.arxml
+EthTSyn: containers=0, entries=0, source=EthTSyn_Template.arxml
+Eth: containers=0, entries=0, source=Eth_Template.arxml
+Fee: containers=0, entries=0, source=Fee_Template.arxml
+FiM: containers=0, entries=0, source=FiM_Template.arxml
+FlsTst: containers=0, entries=0, source=FlsTst_Template.arxml
+Fls: containers=0, entries=0, source=Fls_Template.arxml
+FrArTp: containers=0, entries=0, source=FrArTp_Template.arxml
+FrIf: containers=0, entries=0, source=FrIf_Template.arxml
+FrNm: containers=0, entries=0, source=FrNm_Template.arxml
+FrSM: containers=0, entries=0, source=FrSM_Template.arxml
+FrTp: containers=0, entries=0, source=FrTp_Template.arxml
+FrTrcv: containers=0, entries=0, source=FrTrcv_Template.arxml
+FrTSyn: containers=0, entries=0, source=FrTSyn_Template.arxml
+Fr: containers=0, entries=0, source=Fr_Template.arxml
+Gpt: containers=0, entries=0, source=Gpt_Template.arxml
+HTTMS: containers=0, entries=0, source=HTTMS_Template.arxml
+Icu: containers=0, entries=0, source=Icu_Template.arxml
+IoHwAb: containers=1, entries=5, source=IoHwAb_Template.arxml
+IpduM: containers=0, entries=0, source=IpduM_Template.arxml
+J1939Dcm: containers=0, entries=0, source=J1939Dcm_Template.arxml
+J1939Nm: containers=0, entries=0, source=J1939Nm_Template.arxml
+J1939Rm: containers=0, entries=0, source=J1939Rm_Template.arxml
+J1939Tp: containers=0, entries=0, source=J1939Tp_Template.arxml
+KeyM: containers=0, entries=0, source=KeyM_Template.arxml
+LdCom: containers=0, entries=0, source=LdCom_Template.arxml
+LinIf: containers=0, entries=0, source=LinIf_Template.arxml
+LinNm: containers=0, entries=0, source=LinNm_Template.arxml
+LinSM: containers=0, entries=0, source=LinSM_Template.arxml
+LinTp: containers=0, entries=0, source=LinTp_Template.arxml
+LinTrcv: containers=0, entries=0, source=LinTrcv_Template.arxml
+Lin: containers=0, entries=0, source=Lin_Template.arxml
+Mcu: containers=0, entries=0, source=Mcu_Template.arxml
+MemIf: containers=0, entries=0, source=MemIf_Template.arxml
+MemMap: containers=0, entries=0, source=MemMap_Template.arxml
+Mirror: containers=0, entries=0, source=Mirror_Template.arxml
+Nm: containers=0, entries=0, source=Nm_Template.arxml
+NvM: containers=0, entries=0, source=NvM_Template.arxml
+Ocu: containers=0, entries=0, source=Ocu_Template.arxml
+ArtiOs: containers=0, entries=0, source=Os_Template.arxml
+PduR: containers=0, entries=0, source=PduR_Template.arxml
+Port: containers=4, entries=12, source=Port_Template.arxml
+Pwm: containers=0, entries=0, source=Pwm_Template.arxml
+RamTst: containers=0, entries=0, source=RamTst_Template.arxml
+Rte: containers=0, entries=0, source=Rte_Template.arxml
+Sd: containers=0, entries=0, source=Sd_Template.arxml
+SecOC: containers=0, entries=0, source=SecOC_Template.arxml
+SoAd: containers=0, entries=0, source=SoAd_Template.arxml
+SomeIpTp: containers=0, entries=0, source=SomeIpTp_Template.arxml
+Spi: containers=0, entries=0, source=Spi_Template.arxml
+StbM: containers=0, entries=0, source=StbM_Template.arxml
+Os: containers=0, entries=0, source=StdOs_Template.arxml
+TcpIp: containers=0, entries=0, source=TcpIp_Template.arxml
+Tm: containers=0, entries=0, source=Tm_Template.arxml
+UdpNm: containers=0, entries=0, source=UdpNm_Template.arxml
+V2xBtp: containers=0, entries=0, source=V2xBtp_Template.arxml
+V2xFac: containers=0, entries=0, source=V2xFac_Template.arxml
+V2xGn: containers=0, entries=0, source=V2xGn_Template.arxml
+V2xM: containers=0, entries=0, source=V2xM_Template.arxml
+WdgIf: containers=0, entries=0, source=WdgIf_Template.arxml
+WdgM: containers=0, entries=0, source=WdgM_Template.arxml
+Wdg: containers=0, entries=0, source=Wdg_Template.arxml
+WEthTrcv: containers=0, entries=0, source=WEthTrcv_Template.arxml
+WEth: containers=0, entries=0, source=WEth_Template.arxml
+Xcp: containers=0, entries=0, source=Xcp_Template.arxml
+Xfrm: containers=0, entries=0, source=Xfrm_Template.arxml
+
+WARNINGS
+None
+
+IMPORTANT
+This generator preserves ECUC values in compilable C tables and macros. It intentionally does not invent proprietary vendor MCAL/BSW structure layouts. Integrate/map the generated values to your target stack's Can_ConfigType, Com_ConfigType, Dcm_ConfigType, Crypto_ConfigType, etc. when the vendor API is known.

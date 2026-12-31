@@ -1,0 +1,49 @@
+{
+  "version": "2.0.2",
+  "target": "Infineon AURIX TC375",
+  "schema_namespace": "http://autosar.org/schema/r4.0",
+  "definition_set": "bundled AUTOSAR 4.4 ECUC BSWMD",
+  "starter_modules": [
+    "Mcu",
+    "Port",
+    "Dio",
+    "Adc",
+    "Gpt",
+    "Pwm",
+    "Icu",
+    "IoHwAb",
+    "Spi",
+    "Can",
+    "Fls",
+    "Wdg",
+    "Eth",
+    "Lin",
+    "Ocu",
+    "Crc",
+    "Crypto",
+    "CryIf",
+    "Csm",
+    "KeyM",
+    "SecOC"
+  ],
+  "classic_board": "tc375_mcal_adapter",
+  "vendor_mcal_included": false,
+  "illd_included": false,
+  "notes": [
+    "Focused iLLD-backed Mcu/Port/Dio/Can subset is generated for the TC375 Lite Kit CAN Tx path.",
+    "Licensed Infineon MC-ISAR content is not bundled; full AUTOSAR MCAL qualification and safety features remain project/vendor responsibilities."
+  ],
+  "illd_mcal_subset_generated": true,
+  "lite_kit_can_profile": {
+    "board": "KIT_A2G_TC375_LITE",
+    "module": "CAN0",
+    "node": 0,
+    "baudrate": 500000,
+    "tx_pin": "P20.8",
+    "rx_pin": "P20.7",
+    "transceiver_stb": "P20.6 low=normal",
+    "periodic_tx_id": "0x123",
+    "period_ms": 500,
+    "dlc": 8
+  }
+}

@@ -1,0 +1,82 @@
+/*
+ * TC375 iLLD adapter starting point. Copy to IoHwAb_Mcal_Tc375_iLLD.c and
+ * replace every TODO with verified symbols from the exact board/iLLD package.
+ * This example is deliberately not included in the host or target build.
+ */
+#include "IoHwAb_Mcal.h"
+
+/* Add the exact iLLD headers used by the project, for example IfxPort/IfxEvadc/IfxGtm/IfxCcu6 wrappers. */
+
+Std_ReturnType IoHwAb_Mcal_Init(void)
+{
+    /* Initialize only adapter-owned resources; system clock/Port/MCAL initialization normally happens earlier. */
+    return E_OK;
+}
+
+void IoHwAb_Mcal_DeInit(void)
+{
+}
+
+Std_ReturnType IoHwAb_Mcal_ReadDigital(IoHwAb_McalChannelType channelId, IoHwAb_LevelType *level)
+{
+    (void)channelId;
+    (void)level;
+    /* TODO: map channelId to a verified IfxPort pin or Dio channel. */
+    return E_NOT_OK;
+}
+
+Std_ReturnType IoHwAb_Mcal_WriteDigital(IoHwAb_McalChannelType channelId, IoHwAb_LevelType level)
+{
+    (void)channelId;
+    (void)level;
+    /* TODO: map channelId to a verified IfxPort pin or Dio channel. */
+    return E_NOT_OK;
+}
+
+Std_ReturnType IoHwAb_Mcal_ReadAnalog(uint16 groupId, IoHwAb_McalChannelType channelId, IoHwAb_AdcValueType *value)
+{
+    (void)groupId;
+    (void)channelId;
+    (void)value;
+    /* TODO: read a completed EVADC result and handle validity flags/timeouts. */
+    return E_NOT_OK;
+}
+
+Std_ReturnType IoHwAb_Mcal_SetPwm(IoHwAb_McalChannelType channelId, IoHwAb_DutyPermilleType dutyPermille, uint32 periodTicks)
+{
+    (void)channelId;
+    (void)dutyPermille;
+    (void)periodTicks;
+    /* TODO: update a GTM TOM/ATOM or CCU6 channel with atomic/shadow transfer. */
+    return E_NOT_OK;
+}
+
+Std_ReturnType IoHwAb_Mcal_GetCapture(IoHwAb_McalChannelType channelId, IoHwAb_CaptureMeasurementType measurement, IoHwAb_CaptureValueType *value)
+{
+    (void)channelId;
+    (void)measurement;
+    (void)value;
+    /* TODO: read a GTM TIM/CCU6 capture result with overflow handling. */
+    return E_NOT_OK;
+}
+
+void IoHwAb_Mcal_MainFunction(void)
+{
+}
+
+void IoHwAb_Mcal_EnterCritical(void)
+{
+    /* TODO: use the project OS exclusive area or iLLD interrupt primitive. */
+}
+
+void IoHwAb_Mcal_ExitCritical(void)
+{
+    /* TODO: restore the project OS/interrupt state paired with EnterCritical. */
+}
+
+void IoHwAb_Mcal_ReportError(uint8 apiId, uint8 errorId)
+{
+    (void)apiId;
+    (void)errorId;
+    /* TODO: route to Det_ReportError, Dem, safety monitor, or project logging policy. */
+}

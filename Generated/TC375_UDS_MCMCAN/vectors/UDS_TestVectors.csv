@@ -1,0 +1,10 @@
+Name,RequestCANID,RequestPayload,ExpectedResponseCANID,ExpectedPayloadPrefix,Notes
+DefaultSession,0x7E0,10 01,0x7E8,50 01,Positive response
+ExtendedSession,0x7E0,10 03,0x7E8,50 03,Required before protected services
+ReadVIN,0x7E0,22 F1 90,0x7E8,62 F1 90,Multi-frame response
+ReadPartNumber,0x7E0,22 F1 87,0x7E8,62 F1 87,Multi-frame response if payload >7
+ReadDTCByMask,0x7E0,19 02 FF,0x7E8,59 02 FF,Subset implemented
+ReadSupportedDTC,0x7E0,19 0A,0x7E8,59 0A,Multi-frame response
+SecuritySeed,0x7E0,27 01,0x7E8,67 01,Demo seed only
+TesterPresent,0x7E0,3E 00,0x7E8,7E 00,Resets S3 timer
+FunctionalVIN,0x7DF,22 F1 90,0x7E8,62 F1 90,Example functional request

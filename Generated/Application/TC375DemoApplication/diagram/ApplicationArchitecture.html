@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset='utf-8'><title>AUTOSAR Application Architecture</title><style>body{font-family:Segoe UI,Arial;margin:20px;background:#f6f6f6}main{background:white;padding:16px;overflow:auto}table{border-collapse:collapse;margin-top:20px}td,th{border:1px solid #aaa;padding:6px 10px}</style></head><body><h1>AUTOSAR Application Architecture</h1><p>Generated from ActiveApplication.xml. P = provided, R = required, PR = provided/required.</p><main><svg width='1000' height='620' viewBox='0 0 1000 620' xmlns='http://www.w3.org/2000/svg'>
+<defs><marker id='arrow' markerWidth='10' markerHeight='7' refX='9' refY='3.5' orient='auto'><polygon points='0 0,10 3.5,0 7'/></marker></defs><text x='30' y='38' font-size='24' font-family='Segoe UI'>TC375DemoApplication — VehicleApplicationComposition</text>
+<rect x='40' y='110' width='240' height='300' rx='12' fill='white' stroke='black'/>
+<text x='52' y='140' font-size='18' font-family='Segoe UI' font-weight='bold'>VehicleStateProvider_Inst</text><text x='52' y='164' font-size='14' font-family='Segoe UI'>Type: VehicleStateProvider</text><text x='52' y='188' font-size='12' font-family='Segoe UI'>TC375_ECU / Core 0 / Task_10ms</text>
+<text x='55' y='220' font-size='13' font-family='Consolas'>[P] VehicleState_P : VehicleState_I</text>
+<rect x='340' y='110' width='240' height='300' rx='12' fill='white' stroke='black'/>
+<text x='352' y='140' font-size='18' font-family='Segoe UI' font-weight='bold'>TorqueController_Inst</text><text x='352' y='164' font-size='14' font-family='Segoe UI'>Type: TorqueController</text><text x='352' y='188' font-size='12' font-family='Segoe UI'>TC375_ECU / Core 1 / Task_10ms_Core1</text>
+<text x='355' y='220' font-size='13' font-family='Consolas'>[R] VehicleState_R : VehicleState_I</text>
+<text x='355' y='242' font-size='13' font-family='Consolas'>[P] TorqueRequest_P : TorqueRequest_I</text>
+<rect x='640' y='110' width='240' height='300' rx='12' fill='white' stroke='black'/>
+<text x='652' y='140' font-size='18' font-family='Segoe UI' font-weight='bold'>DiagnosticManager_Inst</text><text x='652' y='164' font-size='14' font-family='Segoe UI'>Type: DiagnosticManager</text><text x='652' y='188' font-size='12' font-family='Segoe UI'>TC375_ECU / Core 0 / Task_Diag</text>
+<text x='655' y='220' font-size='13' font-family='Consolas'>[P] DiagnosticService_P : DiagnosticService_I</text>
+<line x1='160' y1='430' x2='460' y2='430' stroke='black' stroke-width='2' marker-end='url(#arrow)'/><text x='250' y='455' font-size='12' font-family='Segoe UI'>VehicleState_Conn</text>
+</svg>
+</main><h2>ECU / Core / OS Task Mapping</h2><table><tr><th>Instance</th><th>SWC</th><th>ECU</th><th>Core</th><th>OS Task</th><th>Priority</th></tr><tr><td>VehicleStateProvider_Inst</td><td>VehicleStateProvider</td><td>TC375_ECU</td><td>0</td><td>Task_10ms</td><td>10</td></tr><tr><td>TorqueController_Inst</td><td>TorqueController</td><td>TC375_ECU</td><td>1</td><td>Task_10ms_Core1</td><td>10</td></tr><tr><td>DiagnosticManager_Inst</td><td>DiagnosticManager</td><td>TC375_ECU</td><td>0</td><td>Task_Diag</td><td>8</td></tr></table></body></html>

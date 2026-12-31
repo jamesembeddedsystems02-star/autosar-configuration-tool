@@ -1,0 +1,23 @@
+{
+  "release": "AUTOSAR Configurator V2.0.0 TC375 AUTOSAR -> AURIX Development Studio integration",
+  "date": "2026-09-01",
+  "base_release": "V1.9.1",
+  "added": {
+    "ads_generator": "Data/script/Generate/Infineon/TC375/ADS/GenerateTC375AutosarAdsProject.cs",
+    "target_profile": "Data/target/Infineon/TC375/TC375_Autosar_ADS_Profile.template.json",
+    "production_guide": "Documentation/TC375_ADS_PRODUCTION_GUIDE.md",
+    "ads_validator": "Tools/Validate-TC375-AUTOSAR-ADS.ps1"
+  },
+  "static_checks": {
+    "csharp_brace_balance": true,
+    "powershell_file_present": true,
+    "target_profile_json_parse": true,
+    "no_new_binary_dependencies": true
+  },
+  "target_build": {
+    "aurix_development_studio": "NOT RUN - ADS not available in validation environment",
+    "tc375_hardware": "NOT RUN",
+    "tasking_target_build": "NOT RUN"
+  },
+  "status": "PASS WITH TARGET-ENVIRONMENT ACCEPTANCE ITEMS"
+}

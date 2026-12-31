@@ -1,0 +1,147 @@
+using Ecuc.EcucBase.EBswmd;
+using Ecuc.EcucBase.EInstance;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Xml;
+using System.Windows.Forms;
+
+class Script
+{
+    public void ScriptRun(EcucBswmdManager bswmdManager, EcucInstanceManager instanceManager)
+    {
+        new AdaptiveStudioWindow().ShowDialog();
+    }
+}
+
+class AdaptiveStudioWindow : Form
+{
+    readonly string path=Path.Combine(AppContext.BaseDirectory,"Data","adaptive","AdaptiveProject.xml");
+    readonly string catalogPath=Path.Combine(AppContext.BaseDirectory,"Data","adaptive","AdaptiveModuleCatalog.xml");
+    readonly TreeView tree=new TreeView{Dock=DockStyle.Fill,HideSelection=false};
+    readonly PropertyGrid grid=new PropertyGrid{Dock=DockStyle.Fill,HelpVisible=true};
+    readonly DataGridView table=new DataGridView{Dock=DockStyle.Fill,AutoGenerateColumns=true,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,AllowUserToAddRows=false};
+    readonly RichTextBox log=new RichTextBox{Dock=DockStyle.Fill,ReadOnly=true,BackColor=Color.FromArgb(24,29,36),ForeColor=Color.Gainsboro,Font=new Font("Consolas",9)};
+    XmlDocument model=new XmlDocument();
+    XmlDocument catalog=new XmlDocument();
+    BindingList<ComponentRow> rows=new BindingList<ComponentRow>();
+    readonly List<ModuleItem> modules=new List<ModuleItem>();
+    readonly ToolStripComboBox generator=new ToolStripComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=220};
+
+    public AdaptiveStudioWindow()
+    {
+        Text="Adaptive AUTOSAR Studio — Dedicated Platform Interface";Width=1450;Height=900;StartPosition=FormStartPosition.CenterScreen;MinimumSize=new Size(1050,650);
+        BuildModules();
+        ToolStrip tools=new ToolStrip{GripStyle=ToolStripGripStyle.Hidden};
+        tools.Items.Add("Save",null,(s,e)=>Save());tools.Items.Add(new ToolStripSeparator());
+        tools.Items.Add("+ Adaptive Component",null,(s,e)=>AddComponent());tools.Items.Add("+ Service Interface",null,(s,e)=>AddService());tools.Items.Add("+ Executable",null,(s,e)=>AddExecutable());tools.Items.Add(new ToolStripSeparator());
+        tools.Items.Add("Validate",null,(s,e)=>ValidateModel());tools.Items.Add(new ToolStripSeparator());tools.Items.Add(new ToolStripLabel("Code generation:"));generator.Items.AddRange(new object[]{"Complete C++17 Adaptive App","ara::com Skeleton Only","ara::com Proxy Only","Configuration Header Only","Manifests Only"});generator.SelectedIndex=0;tools.Items.Add(generator);tools.Items.Add("Generate C++",null,(s,e)=>GenerateCpp());
+        SplitContainer main=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=330};SplitContainer right=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Horizontal,SplitterDistance=580};SplitContainer edit=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=760};
+        TabControl tabs=new TabControl{Dock=DockStyle.Fill};TabPage comp=new TabPage("Adaptive Components");comp.Controls.Add(table);TabPage arch=new TabPage("Platform Architecture");arch.Controls.Add(Architecture());tabs.TabPages.Add(comp);tabs.TabPages.Add(arch);
+        edit.Panel1.Controls.Add(tabs);edit.Panel2.Controls.Add(grid);right.Panel1.Controls.Add(edit);right.Panel2.Controls.Add(log);main.Panel1.Controls.Add(tree);main.Panel2.Controls.Add(right);Controls.Add(main);Controls.Add(tools);
+        tree.AfterSelect+=(s,e)=>{if(e.Node.Tag!=null)grid.SelectedObject=e.Node.Tag;};table.SelectionChanged+=(s,e)=>{if(table.CurrentRow!=null&&table.CurrentRow.DataBoundItem!=null)grid.SelectedObject=table.CurrentRow.DataBoundItem;};FormClosing+=(s,e)=>Save();LoadModel();
+    }
+
+    Control Architecture()
+    {
+        Panel p=new Panel{Dock=DockStyle.Fill,AutoScroll=true,BackColor=Color.White};string[] a={"Adaptive Applications + Adaptive Software Components","ARA APIs: core · com · exec · log · diag · per · crypto · phm · ucm · iam","Adaptive Platform Functional Clusters","POSIX OS · Networking · Hardware / Hypervisor"};
+        for(int i=0;i<a.Length;i++)p.Controls.Add(new Label{Left=55,Top=45+i*105,Width=620,Height=68,Text=a[i],TextAlign=ContentAlignment.MiddleCenter,Font=new Font("Segoe UI",11,FontStyle.Bold),BackColor=i==0?Color.FromArgb(35,105,175):Color.FromArgb(225,235,245),ForeColor=i==0?Color.White:Color.Black,BorderStyle=BorderStyle.FixedSingle});return p;
+    }
+
+    void LoadModel()
+    {
+        try{catalog.Load(catalogPath);}catch(Exception ex){MessageBox.Show("Adaptive module catalog could not be loaded.\r\n"+ex.Message,"Catalog Error",MessageBoxButtons.OK,MessageBoxIcon.Error);}
+        try{model.Load(path);}catch{model.AppendChild(model.CreateXmlDeclaration("1.0","utf-8",null));XmlElement r=model.CreateElement("AdaptiveProject");r.SetAttribute("Name","AdaptiveVehiclePlatform");r.SetAttribute("AutosarRelease","R24-11");r.SetAttribute("Namespace","globalscalar::adaptive");r.SetAttribute("Target","Linux_x86_64");r.SetAttribute("Machine","VehicleHpc");model.AppendChild(r);}
+        rows.Clear();foreach(XmlElement x in model.SelectNodes("/AdaptiveProject/Components/AdaptiveComponent"))rows.Add(new ComponentRow{Name=x.GetAttribute("Name"),Kind=x.GetAttribute("Kind"),Executable=x.GetAttribute("Executable"),Language=x.GetAttribute("Language"),ProvidedServices=x.GetAttribute("ProvidedServices"),RequiredServices=x.GetAttribute("RequiredServices")});
+        if(rows.Count==0)rows.Add(new ComponentRow{Name="VehicleControlComponent",Kind="AdaptiveApplicationSwComponentType",Executable=First("/AdaptiveProject/Executable","Name","VehicleStateApp"),Language="C++17",ProvidedServices=First("/AdaptiveProject/ServiceInterface","Name","VehicleState")});
+        table.DataSource=rows;BuildTree();Write("Adaptive project loaded: "+path);
+    }
+
+    void BuildTree()
+    {
+        tree.BeginUpdate();tree.Nodes.Clear();TreeNode root=N(A(model.DocumentElement,"Name","Adaptive Project"),new ProjectInfo{ProjectName=A(model.DocumentElement,"Name","Adaptive Project"),AutosarRelease=A(model.DocumentElement,"AutosarRelease","R24-11"),Namespace=A(model.DocumentElement,"Namespace","globalscalar::adaptive"),Target=A(model.DocumentElement,"Target","Linux_x86_64"),Machine=A(model.DocumentElement,"Machine","VehicleHpc")});
+        TreeNode app=N("Application Design",null);TreeNode cs=N("Adaptive Software Components",null);foreach(ComponentRow c in rows)cs.Nodes.Add(N(c.Name,c));app.Nodes.Add(cs);app.Nodes.Add(XmlGroup("Service Interfaces","/AdaptiveProject/ServiceInterface","Name"));app.Nodes.Add(XmlGroup("Service Instances","/AdaptiveProject/ServiceInstance","Instance"));app.Nodes.Add(XmlGroup("Executables & Processes","/AdaptiveProject/Executable","Name"));root.Nodes.Add(app);
+        TreeNode cfg=N("Adaptive Platform Modules & Parameters",null);foreach(XmlElement m in catalog.SelectNodes("/AdaptiveModuleCatalog/Module")){TreeNode mn=N(m.GetAttribute("Name"),new CatalogInfo(m));foreach(XmlElement sm in m.SelectNodes("SubModule")){TreeNode sn=N(sm.GetAttribute("Name"),new CatalogInfo(sm));foreach(XmlElement p in sm.SelectNodes("Parameter"))sn.Nodes.Add(N(p.GetAttribute("Name"),new CatalogParameter(p)));mn.Nodes.Add(sn);}cfg.Nodes.Add(mn);}root.Nodes.Add(cfg);tree.Nodes.Add(root);root.Expand();app.Expand();cfg.Expand();tree.EndUpdate();
+    }
+
+    TreeNode XmlGroup(string title,string xpath,string attr){TreeNode n=N(title,null);foreach(XmlElement x in model.SelectNodes(xpath))n.Nodes.Add(N(A(x,attr,x.Name),new XmlItem{Element=x.Name,Name=A(x,attr,x.Name),Details=Attributes(x)}));return n;}
+    static TreeNode N(string t,object o){return new TreeNode(t){Tag=o};}
+    void Save()
+    {
+        try{XmlElement r=model.DocumentElement;XmlElement c=r.SelectSingleNode("Components") as XmlElement;if(c==null){c=model.CreateElement("Components");r.AppendChild(c);}c.RemoveAll();foreach(ComponentRow x in rows){XmlElement e=model.CreateElement("AdaptiveComponent");e.SetAttribute("Name",x.Name);e.SetAttribute("Kind",x.Kind);e.SetAttribute("Executable",x.Executable);e.SetAttribute("Language",x.Language);e.SetAttribute("ProvidedServices",x.ProvidedServices??"");e.SetAttribute("RequiredServices",x.RequiredServices??"");c.AppendChild(e);}Directory.CreateDirectory(Path.GetDirectoryName(path));model.Save(path);if(catalog.DocumentElement!=null)catalog.Save(catalogPath);Write("Saved Adaptive components, modules, submodules and configuration parameters.");}catch(Exception ex){MessageBox.Show(ex.Message,"Save Error");}
+    }
+    void AddComponent(){string n=Ask("Adaptive component name","NewAdaptiveComponent");if(n==null)return;rows.Add(new ComponentRow{Name=n,Kind="AdaptiveApplicationSwComponentType",Executable=First("/AdaptiveProject/Executable","Name","VehicleStateApp"),Language="C++17"});BuildTree();}
+    void AddService(){string n=Ask("Service interface name","NewService");if(n==null)return;XmlElement x=model.CreateElement("ServiceInterface");x.SetAttribute("Name",n);x.SetAttribute("ServiceId",Next("/AdaptiveProject/ServiceInterface","ServiceId",0x1200));x.SetAttribute("MajorVersion","1");x.SetAttribute("MinorVersion","0");model.DocumentElement.AppendChild(x);BuildTree();}
+    void AddExecutable(){string n=Ask("Executable name","NewExecutable");if(n==null)return;XmlElement x=model.CreateElement("Executable");x.SetAttribute("Name",n);x.SetAttribute("Binary",n.ToLowerInvariant());x.SetAttribute("Startup","Auto");x.SetAttribute("Restart","OnFailure");x.SetAttribute("TerminationTimeoutMs","5000");model.DocumentElement.AppendChild(x);BuildTree();}
+    List<string> ValidateModel(bool show=true){List<string> e=new List<string>();if(rows.Count==0)e.Add("At least one Adaptive component is required.");if(model.SelectNodes("/AdaptiveProject/ServiceInterface").Count==0)e.Add("At least one service interface is required.");if(model.SelectNodes("/AdaptiveProject/Executable").Count==0)e.Add("At least one executable is required.");foreach(ComponentRow c in rows)if(model.SelectSingleNode("/AdaptiveProject/Executable[@Name='"+(c.Executable??"").Replace("'","")+"']")==null)e.Add(c.Name+" references unknown executable "+c.Executable);foreach(XmlElement p in catalog.SelectNodes("//Parameter")){string name=((XmlElement)p.ParentNode.ParentNode).GetAttribute("Name")+"/"+((XmlElement)p.ParentNode).GetAttribute("Name")+"/"+p.GetAttribute("Name"),v=p.GetAttribute("Value");if(p.GetAttribute("Required")=="true"&&string.IsNullOrWhiteSpace(v))e.Add(name+" is required.");long n,min,max;if((p.GetAttribute("Type")=="int"||p.GetAttribute("Type")=="int64")&&long.TryParse(v,out n)){if(long.TryParse(p.GetAttribute("Min"),out min)&&n<min)e.Add(name+" is below minimum "+min);if(long.TryParse(p.GetAttribute("Max"),out max)&&n>max)e.Add(name+" exceeds maximum "+max);}string allowed=p.GetAttribute("Allowed");if(!string.IsNullOrWhiteSpace(allowed)&&!allowed.Split('|').Contains(v))e.Add(name+" must be one of "+allowed);}string t=e.Count==0?"VALIDATION PASSED — components and "+catalog.SelectNodes("//Parameter").Count+" configuration parameters are valid.":"VALIDATION FAILED\r\n- "+string.Join("\r\n- ",e.ToArray());Write(t);if(show)MessageBox.Show(t,"Adaptive AUTOSAR Validation",MessageBoxButtons.OK,e.Count==0?MessageBoxIcon.Information:MessageBoxIcon.Error);return e;}
+
+    void GenerateCpp()
+    {
+        if(ValidateModel(false).Count!=0){MessageBox.Show("Correct validation errors before generation.","Adaptive C++ Generation",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;}Save();string project=A(model.DocumentElement,"Name","AdaptiveProject"),dir=Path.Combine(AppContext.BaseDirectory,"Generated","AdaptivePlatform",Safe(project),"cpp");Directory.CreateDirectory(dir);string mode=generator.SelectedItem==null?"Complete C++17 Adaptive App":generator.SelectedItem.ToString();
+        if(mode!="Manifests Only"){
+            StringBuilder cfg=new StringBuilder("#pragma once\n// Generated Adaptive AUTOSAR configuration.\nnamespace adaptive_config {\n");foreach(XmlElement p in catalog.SelectNodes("//Parameter")){string n=Safe(((XmlElement)p.ParentNode.ParentNode).GetAttribute("Name")+"_"+((XmlElement)p.ParentNode).GetAttribute("Name")+"_"+p.GetAttribute("Name"));cfg.Append("inline constexpr const char* ").Append(n).Append(" = \"").Append(Cpp(p.GetAttribute("Value"))).Append("\";\n");}cfg.Append("}\n");File.WriteAllText(Path.Combine(dir,"AdaptiveConfig.hpp"),cfg.ToString(),new UTF8Encoding(false));
+            if(mode=="Complete C++17 Adaptive App"||mode=="ara::com Skeleton Only")File.WriteAllText(Path.Combine(dir,"ServiceSkeleton.hpp"),SkeletonCode(),new UTF8Encoding(false));
+            if(mode=="Complete C++17 Adaptive App"||mode=="ara::com Proxy Only")File.WriteAllText(Path.Combine(dir,"ServiceProxy.hpp"),ProxyCode(),new UTF8Encoding(false));
+            if(mode=="Complete C++17 Adaptive App")File.WriteAllText(Path.Combine(dir,"main.cpp"),MainCode(),new UTF8Encoding(false));
+        }
+        string md=Path.Combine(dir,"manifests");Directory.CreateDirectory(md);File.WriteAllText(Path.Combine(md,"adaptive_configuration.xml"),catalog.OuterXml,new UTF8Encoding(false));File.WriteAllText(Path.Combine(md,"adaptive_project.xml"),model.OuterXml,new UTF8Encoding(false));string target=mode=="Complete C++17 Adaptive App"?"add_executable("+Safe(project)+" main.cpp)":mode=="ara::com Skeleton Only"?"add_library("+Safe(project)+" INTERFACE)\ntarget_sources("+Safe(project)+" INTERFACE ServiceSkeleton.hpp)":mode=="ara::com Proxy Only"?"add_library("+Safe(project)+" INTERFACE)\ntarget_sources("+Safe(project)+" INTERFACE ServiceProxy.hpp)":"add_library("+Safe(project)+" INTERFACE)\ntarget_sources("+Safe(project)+" INTERFACE AdaptiveConfig.hpp)";File.WriteAllText(Path.Combine(dir,"CMakeLists.txt"),"cmake_minimum_required(VERSION 3.16)\nproject("+Safe(project)+" LANGUAGES CXX)\nset(CMAKE_CXX_STANDARD 17)\nset(CMAKE_CXX_STANDARD_REQUIRED ON)\n"+target+"\n# Link the licensed vendor Adaptive AUTOSAR ara::core/com/exec/log libraries here.\n",new UTF8Encoding(false));Write("Generated option '"+mode+"' to "+dir);MessageBox.Show("Adaptive C++ generation completed.\r\n\r\nOption: "+mode+"\r\nOutput: "+dir,"Adaptive C++ Generation",MessageBoxButtons.OK,MessageBoxIcon.Information);
+    }
+    string SkeletonCode(){StringBuilder s=new StringBuilder("#pragma once\n#include <cstdint>\n#include <future>\n// API-neutral ara::com skeleton contract; bind it to the selected vendor SDK.\n");foreach(XmlElement i in model.SelectNodes("/AdaptiveProject/ServiceInterface")){string n=Safe(i.GetAttribute("Name"));s.Append("class ").Append(n).Append("Skeleton { public: virtual ~").Append(n).Append("Skeleton()=default; virtual bool OfferService()=0; virtual void StopOfferService()=0; };\n");}return s.ToString();}
+    string ProxyCode(){StringBuilder s=new StringBuilder("#pragma once\n#include <functional>\n// API-neutral ara::com proxy contract; bind it to the selected vendor SDK.\n");foreach(XmlElement i in model.SelectNodes("/AdaptiveProject/ServiceInterface")){string n=Safe(i.GetAttribute("Name"));s.Append("class ").Append(n).Append("Proxy { public: virtual ~").Append(n).Append("Proxy()=default; virtual bool StartFindService()=0; virtual void StopFindService()=0; };\n");}return s.ToString();}
+    string MainCode(){return "#include \"AdaptiveConfig.hpp\"\n#include \"ServiceSkeleton.hpp\"\n#include \"ServiceProxy.hpp\"\n#include <atomic>\n#include <chrono>\n#include <csignal>\n#include <thread>\n// Replace lifecycle adapters with the licensed ara::core, ara::exec and ara::log APIs.\nstatic std::atomic_bool running{true}; static void Stop(int){running=false;}\nint main(){std::signal(SIGTERM,Stop); /* Initialize, report Running, offer services. */ while(running) std::this_thread::sleep_for(std::chrono::milliseconds(100)); /* Stop offers, report Terminating, deinitialize. */ return 0;}\n";}
+    static string Safe(string x){StringBuilder s=new StringBuilder();foreach(char c in x??"")s.Append(char.IsLetterOrDigit(c)||c=='_'?c:'_');if(s.Length==0)s.Append("Unnamed");if(char.IsDigit(s[0]))s.Insert(0,'_');return s.ToString();}
+    static string Cpp(string x){return(x??"").Replace("\\","\\\\").Replace("\"","\\\"").Replace("\r"," ").Replace("\n"," ");}
+
+    void BuildModules()
+    {
+        Add("Foundation","Core Types","ara::core","Result, Future/Promise, error domains and core data types");Add("Foundation","Operating System Interface","POSIX","Processes, threads, IPC, scheduling, memory and filesystem");Add("Foundation","Platform Initialization","ara::core::Initialize","Platform and application initialization/shutdown");
+        Add("Communication","Communication Management","ara::com","Proxy/skeleton, discovery, methods, events and fields");Add("Communication","SOME/IP Binding","SOME/IP","Service, instance, method and event deployment");Add("Communication","SOME/IP Service Discovery","SOME/IP-SD","Offer/find, event groups, TTL and endpoints");Add("Communication","DDS Binding","DDS","Optional data-centric binding");Add("Communication","Raw Data Stream","ara::com raw","Stream channels");
+        Add("Execution & State","Execution Management","ara::exec","Process lifecycle and execution reporting");Add("Execution & State","State Management","State Mgmt","Machine/function-group states");Add("Execution & State","Deterministic Client","ara::exec","Activation cycles and deterministic data access");
+        Add("Diagnostics","Diagnostic Management","ara::diag","UDS, DTC, diagnostic data and conversations");Add("Diagnostics","DoIP Transport","DoIP","Diagnostics over IP");
+        Add("Safety & Health","Platform Health Management","ara::phm","Alive, deadline and logical supervision");Add("Safety & Health","Time Synchronization","ara::tsync","Synchronized clocks and time bases");
+        Add("Security","Cryptography","ara::crypto","Keys, certificates, hashes, signatures and encryption");Add("Security","Identity and Access Management","IAM","Identity, capabilities and authorization");Add("Security","Secure Communication","TLS/IPsec","Authenticated transport channels");
+        Add("Storage","Persistency","ara::per","Key-value and file storage");Add("Storage","Configuration Management","Config","Application and machine datasets");
+        Add("Update","Update and Configuration Management","ara::ucm","Package transfer, verification, activation and rollback");Add("Update","Vehicle UCM","Vehicle UCM","Vehicle-level update campaigns");
+        Add("Network","Network Management","ara::nm","Network state, wakeup and shutdown");Add("Network","Firewall and Routing","Network","Routing, VLAN and endpoint policy");
+        Add("Observability","Log and Trace","ara::log","Structured logging and remote collection");Add("Observability","Metrics and Tracing","Metrics","Latency, resource and health telemetry");
+        Add("Deployment","Application Manifest","Manifest","Application dependencies and required services");Add("Deployment","Execution Manifest","Manifest","Executables, processes, startup and resources");Add("Deployment","Machine Manifest","Manifest","Machine, processor, network and function groups");Add("Deployment","Service Instance Manifest","Manifest","Provided/required service deployment");
+    }
+    void Add(string c,string n,string api,string d){modules.Add(new ModuleItem{Category=c,Name=n,Api=api,Description=d});}
+    string First(string xp,string a,string f){XmlElement x=model.SelectSingleNode(xp) as XmlElement;return x==null?f:A(x,a,f);}
+    string Next(string xp,string a,int start){HashSet<string>s=new HashSet<string>(model.SelectNodes(xp).Cast<XmlElement>().Select(x=>x.GetAttribute(a)),StringComparer.OrdinalIgnoreCase);for(int i=start;i<65535;i++){string q="0x"+i.ToString("X4");if(!s.Contains(q))return q;}return"0xFFFF";}
+    static string A(XmlElement e,string a,string f){string v=e==null?"":e.GetAttribute(a);return string.IsNullOrWhiteSpace(v)?f:v;}
+    static string Attributes(XmlElement e){return string.Join("; ",e.Attributes.Cast<XmlAttribute>().Select(x=>x.Name+"="+x.Value).ToArray());}
+    void Write(string s){log.AppendText("["+DateTime.Now.ToString("HH:mm:ss")+"] "+s+Environment.NewLine);}
+    static string Ask(string title,string value){using(Form f=new Form{Text=title,Width=420,Height=145,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog}){TextBox t=new TextBox{Left=16,Top=18,Width=370,Text=value};Button ok=new Button{Left=200,Top=58,Width=88,Text="OK",DialogResult=DialogResult.OK};Button no=new Button{Left=298,Top=58,Width=88,Text="Cancel",DialogResult=DialogResult.Cancel};f.Controls.Add(t);f.Controls.Add(ok);f.Controls.Add(no);f.AcceptButton=ok;f.CancelButton=no;return f.ShowDialog()==DialogResult.OK&&!string.IsNullOrWhiteSpace(t.Text)?t.Text.Trim():null;}}
+}
+
+class ProjectInfo { [Category("Project")]public string ProjectName{get;set;} [Category("Project")]public string AutosarRelease{get;set;} [Category("Project")]public string Namespace{get;set;} [Category("Deployment")]public string Target{get;set;} [Category("Deployment")]public string Machine{get;set;} }
+class ComponentRow { public string Name{get;set;} public string Kind{get;set;} public string Executable{get;set;} public string Language{get;set;} public string ProvidedServices{get;set;} public string RequiredServices{get;set;} }
+class ModuleItem { [Category("Identity")]public string Category{get;set;} [Category("Identity")]public string Name{get;set;} [Category("API")]public string Api{get;set;} [Category("Configuration")]public bool Enabled{get;set;}=true; [Category("Configuration")]public string Implementation{get;set;}="Vendor SDK"; [Category("Documentation")]public string Description{get;set;} }
+class XmlItem { public string Element{get;set;} public string Name{get;set;} public string Details{get;set;} }
+class CatalogInfo
+{
+    readonly XmlElement e;public CatalogInfo(XmlElement x){e=x;}
+    [Category("Identity"),ReadOnly(true)]public string Name{get{return e.GetAttribute("Name");}}
+    [Category("Identity"),ReadOnly(true)]public string ElementType{get{return e.Name;}}
+    [Category("Module"),ReadOnly(true)]public string Api{get{return e.GetAttribute("Api");}}
+    [Category("Module"),ReadOnly(true)]public string CategoryName{get{return e.GetAttribute("Category");}}
+    [Category("Contents"),ReadOnly(true)]public int SubModules{get{return e.SelectNodes("SubModule").Count;}}
+    [Category("Contents"),ReadOnly(true)]public int Parameters{get{return e.SelectNodes(".//Parameter").Count;}}
+}
+class CatalogParameter
+{
+    readonly XmlElement e;public CatalogParameter(XmlElement x){e=x;}
+    [Category("Identity"),ReadOnly(true)]public string Name{get{return e.GetAttribute("Name");}}
+    [Category("Value")]public string Value{get{return e.GetAttribute("Value");}set{e.SetAttribute("Value",value??"");}}
+    [Category("Constraints"),ReadOnly(true)]public string Type{get{return e.GetAttribute("Type");}}
+    [Category("Constraints"),ReadOnly(true)]public bool Required{get{return e.GetAttribute("Required")=="true";}}
+    [Category("Constraints"),ReadOnly(true)]public string AllowedValues{get{return e.GetAttribute("Allowed");}}
+    [Category("Constraints"),ReadOnly(true)]public string Minimum{get{return e.GetAttribute("Min");}}
+    [Category("Constraints"),ReadOnly(true)]public string Maximum{get{return e.GetAttribute("Max");}}
+    [Category("Documentation"),ReadOnly(true)]public string Description{get{return e.GetAttribute("Description");}}
+}

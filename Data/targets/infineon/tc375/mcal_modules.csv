@@ -1,0 +1,22 @@
+AutosarModule,ClassicToken,TC375Peripheral,Class,Integration
+Mcu,MCU,SCU/CCU/PLL,core,ADS startup owns clock programming; generated iLLD MCAL boundary provided for Lite Kit CAN path
+Port,PORT,PORT,core,Generated iLLD driver configures TC375 Lite Kit TLE9251 standby pin P20.6
+Dio,DIO,PORT,core,Generated focused Dio access for TC375 Lite Kit CAN transceiver standby channel
+Adc,ADC,EVADC,core,ADC groups/channels mapped to EVADC
+Gpt,GPT,GTM/STM/GPT12,core,General purpose timer channels
+Pwm,PWM,GTM/CCU6,core,PWM channels
+Icu,ICU,GTM/CCU6,core,Input capture channels
+IoHwAb,IOHWAB,PORT/EVADC/GTM/CCU6,ecu-abstraction,Logical digital/analog/PWM/capture signal abstraction; low-level implementation supplied by the generated MCAL/iLLD adapter port
+Spi,SPI,QSPI,core,SPI channels/jobs/sequences mapped to QSPI
+Can,CAN,MCMCAN,core,Generated iLLD-backed CAN0 Node 0 driver for TC375 Lite Kit; P20.8 TX/P20.7 RX; periodic 0x123 profile
+Fls,FLS,PFLASH/DFLASH,core,Internal flash configuration adapter; flash algorithms are vendor supplied
+Wdg,WDG,CPU/SAFETY WDT,core,Watchdog driver configuration
+Eth,ETH,GETH,optional,Ethernet MAC target mapping when present in selected TC375 feature package
+Lin,LIN,ASCLIN,optional,LIN channels mapped to ASCLIN
+Ocu,OCU,GTM/CCU6,optional,Output compare configuration
+Crc,CRC,FCE/software,support,CRC service; maps to hardware FCE or software implementation
+Crypto,,HSM,support,Crypto driver interface target mapping; production implementation requires HSM/MCAL package
+CryIf,,HSM,support,Crypto interface
+Csm,,HSM,support,Crypto service manager
+KeyM,,HSM,support,Key management
+SecOC,SECOC,HSM/Crypto stack,support,Secure onboard communication

@@ -1,0 +1,23 @@
+AUTOSAR Configurator - Classic Platform Active Project
+Generated: 2026-09-16 21:25:16
+Project: C:\Users\JAMES\Downloads\Autosar-Configurator-TC375-AURIX-Studio-BuildReady\Autosar-Configurator-TC375-LiteKit-MCAL-CAN123\Projects\classic-platform-master
+Board: tc375_mcal_adapter
+Architecture: aurix
+Architecture family: tricore
+Compiler: tasking
+Selected core: 0
+Selected modules: 13
+
+ADC -> Adc
+CAN -> Can
+CPL -> project-specific
+CRC -> Crc
+DIO -> Dio
+FLS -> Fls
+GPT -> Gpt
+IOHWAB -> IoHwAb
+KERNEL -> Os
+MCU -> Mcu
+PORT -> Port
+SPI -> Spi
+WDG -> Wdg

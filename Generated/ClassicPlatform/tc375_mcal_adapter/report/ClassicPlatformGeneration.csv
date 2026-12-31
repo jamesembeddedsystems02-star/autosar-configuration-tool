@@ -1,0 +1,6 @@
+Status,ClassicModule,AutosarModule,File,Macro,OldValue,NewValue,DefinitionRef
+"BASELINE_COPY","","","Compiler_Cfg.h","","","",""
+"BASELINE_COPY","CRC","Crc","Crc_Cfg.h","","","",""
+"BASELINE_COPY","MCU","Mcu","Mcu_Arc_Cfg.c","","","",""
+"BASELINE_COPY","MCU","Mcu","Mcu_Arc_Cfg.h","","","",""
+"BASELINE_COPY","MCU","Mcu","Mcu_Cfg.h","","","",""

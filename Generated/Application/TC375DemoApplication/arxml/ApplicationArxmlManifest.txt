@@ -1,0 +1,14 @@
+AUTOSAR Application ARXML Generation
+Project=TC375DemoApplication
+Release=R24-11
+Output=C:\Users\JAMES\Downloads\Autosar-Configurator-TC375-AURIX-Studio-BuildReady\Autosar-Configurator-TC375-LiteKit-MCAL-CAN123\Generated\Application\TC375DemoApplication\arxml
+DataTypes=3
+Interfaces=3
+SWCs=3
+Ports=4
+Runnables=3
+Events=3
+Connectors=1
+Mappings=3
+
+Note: generated ARXML is standards-oriented. Validate against the exact AUTOSAR XSD/vendor schema used by the downstream toolchain before production use.

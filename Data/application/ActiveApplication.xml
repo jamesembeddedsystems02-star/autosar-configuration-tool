@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationProject Name="TC375DemoApplication" AutosarRelease="R24-11" PackageRoot="/Application" Target="Infineon_AURIX_TC375">
+  <DataTypes>
+    <DataType Name="VehicleSpeed_T" CType="uint16" BitSize="16" Unit="kmph" InitValue="0" />
+    <DataType Name="TorqueRequest_T" CType="sint16" BitSize="16" Unit="Nm" InitValue="0" />
+    <DataType Name="IgnitionState_T" CType="uint8" BitSize="8" Unit="" InitValue="0" />
+  </DataTypes>
+  <Interfaces>
+    <Interface Name="VehicleState_I" Kind="SenderReceiver" />
+    <Interface Name="TorqueRequest_I" Kind="SenderReceiver" />
+    <Interface Name="DiagnosticService_I" Kind="ClientServer" />
+  </Interfaces>
+  <Elements>
+    <Element Interface="VehicleState_I" Operation="" Name="VehicleSpeed" Type="VehicleSpeed_T" Direction="" />
+    <Element Interface="VehicleState_I" Operation="" Name="IgnitionState" Type="IgnitionState_T" Direction="" />
+    <Element Interface="TorqueRequest_I" Operation="" Name="TorqueRequest" Type="TorqueRequest_T" Direction="" />
+    <Element Interface="DiagnosticService_I" Operation="ReadData" Name="Did" Type="uint16" Direction="IN" />
+    <Element Interface="DiagnosticService_I" Operation="ReadData" Name="Value" Type="uint32" Direction="OUT" />
+  </Elements>
+  <Components>
+    <Swc Name="VehicleStateProvider" Kind="Application" />
+    <Swc Name="TorqueController" Kind="Application" />
+    <Swc Name="DiagnosticManager" Kind="Application" />
+  </Components>
+  <Ports>
+    <Port Swc="VehicleStateProvider" Name="VehicleState_P" Direction="P" Interface="VehicleState_I" />
+    <Port Swc="TorqueController" Name="VehicleState_R" Direction="R" Interface="VehicleState_I" />
+    <Port Swc="TorqueController" Name="TorqueRequest_P" Direction="P" Interface="TorqueRequest_I" />
+    <Port Swc="DiagnosticManager" Name="DiagnosticService_P" Direction="P" Interface="DiagnosticService_I" />
+  </Ports>
+  <Runnables>
+    <Runnable Swc="VehicleStateProvider" Name="VehicleStateProvider_10ms" Symbol="VehicleStateProvider_10ms" MinIntervalMs="0" Concurrent="false" />
+    <Runnable Swc="TorqueController" Name="TorqueController_10ms" Symbol="TorqueController_10ms" MinIntervalMs="0" Concurrent="false" />
+    <Runnable Swc="DiagnosticManager" Name="Diagnostic_ReadData" Symbol="Diagnostic_ReadData" MinIntervalMs="0" Concurrent="false" />
+  </Runnables>
+  <Events>
+    <Event Swc="VehicleStateProvider" Type="Timing" Runnable="VehicleStateProvider_10ms" PeriodMs="10" Port="" ElementOrOperation="" />
+    <Event Swc="TorqueController" Type="Timing" Runnable="TorqueController_10ms" PeriodMs="10" Port="" ElementOrOperation="" />
+    <Event Swc="DiagnosticManager" Type="OperationInvoked" Runnable="Diagnostic_ReadData" PeriodMs="" Port="DiagnosticService_P" ElementOrOperation="ReadData" />
+  </Events>
+  <Accesses>
+    <Access Swc="VehicleStateProvider" Runnable="VehicleStateProvider_10ms" Port="VehicleState_P" Element="VehicleSpeed" Kind="WRITE" />
+    <Access Swc="VehicleStateProvider" Runnable="VehicleStateProvider_10ms" Port="VehicleState_P" Element="IgnitionState" Kind="WRITE" />
+    <Access Swc="TorqueController" Runnable="TorqueController_10ms" Port="VehicleState_R" Element="VehicleSpeed" Kind="READ" />
+    <Access Swc="TorqueController" Runnable="TorqueController_10ms" Port="TorqueRequest_P" Element="TorqueRequest" Kind="WRITE" />
+  </Accesses>
+  <Compositions>
+    <Composition Name="VehicleApplicationComposition" />
+  </Compositions>
+  <Prototypes>
+    <Prototype Composition="VehicleApplicationComposition" InstanceName="VehicleStateProvider_Inst" SwcType="VehicleStateProvider" />
+    <Prototype Composition="VehicleApplicationComposition" InstanceName="TorqueController_Inst" SwcType="TorqueController" />
+    <Prototype Composition="VehicleApplicationComposition" InstanceName="DiagnosticManager_Inst" SwcType="DiagnosticManager" />
+  </Prototypes>
+  <Connectors>
+    <Connector Composition="VehicleApplicationComposition" Name="VehicleState_Conn" ProviderInstance="VehicleStateProvider_Inst" ProviderPort="VehicleState_P" RequesterInstance="TorqueController_Inst" RequesterPort="VehicleState_R" />
+  </Connectors>
+  <Mappings>
+    <Mapping Composition="VehicleApplicationComposition" InstanceName="VehicleStateProvider_Inst" SwcType="VehicleStateProvider" Ecu="TC375_ECU" Core="0" OsTask="Task_10ms" Priority="10" />
+    <Mapping Composition="VehicleApplicationComposition" InstanceName="TorqueController_Inst" SwcType="TorqueController" Ecu="TC375_ECU" Core="1" OsTask="Task_10ms_Core1" Priority="10" />
+    <Mapping Composition="VehicleApplicationComposition" InstanceName="DiagnosticManager_Inst" SwcType="DiagnosticManager" Ecu="TC375_ECU" Core="0" OsTask="Task_Diag" Priority="8" />
+  </Mappings>
+  <ComMappings />
+</ApplicationProject>

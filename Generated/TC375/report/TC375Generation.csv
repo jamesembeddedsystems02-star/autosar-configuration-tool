@@ -1,0 +1,5 @@
+AutosarModule,ClassicToken,Peripheral,EntryCount,Status
+"Mcu","MCU","SCU/CCU/PLL","0","GENERATED"
+"Port","PORT","PORT","12","GENERATED"
+"Dio","DIO","PORT","0","GENERATED"
+"Can","CAN","MCMCAN","16","GENERATED"

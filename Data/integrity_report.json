@@ -1,0 +1,23 @@
+{
+  "release_version": "1.9.1",
+  "validation_date": "2026-08-30",
+  "arxml_files_parsed": 266,
+  "instance_count": 99,
+  "template_count": 99,
+  "bswmd_definition_count": 99,
+  "duplicate_semantic_identities": 0,
+  "template_instance_identity_mismatches": 0,
+  "all_bswmd_definitions_represented": true,
+  "configurator_script_count": 31,
+  "script_lexical_balance": "PASS",
+  "generic_snapshot_c_compile": "PASS (99 module sources plus registry, strict C99 GCC)",
+  "iohwab_populated_host_regression": "PASS (2 digital, 1 analog, 1 PWM, 1 capture)",
+  "iohwab_empty_host_regression": "PASS (zero-signal configuration)",
+  "tc375_uds_host_regression": "PASS (0 failures)",
+  "status": "PASS",
+  "environment_boundaries": [
+    "The two new C# menu scripts were statically checked but not compiled in this Linux validation environment because a .NET SDK was unavailable.",
+    "PowerShell validators and the WinForms GUI require the final Windows smoke pass.",
+    "A TC375 hardware/TASKING build requires the user's exact board, licensed toolchain and iLLD or MC-ISAR package."
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "generator": "AUTOSAR Configurator V2.0.2",
+  "target": "Infineon AURIX TC375 Lite Kit",
+  "ide": "AURIX Development Studio",
+  "toolchain": "TASKING",
+  "generated_modules": [
+    "MCAL",
+    "PeriodicCAN"
+  ],
+  "can": {
+    "controller": 0,
+    "node": 0,
+    "baudrate": 500000,
+    "tx_pin": "P20.8",
+    "rx_pin": "P20.7",
+    "stb_pin": "P20.6",
+    "id": "0x123",
+    "period_ms": 500,
+    "dlc": 8
+  },
+  "base_project": "MCMCAN_1_KIT_TC375_LK_uds",
+  "hardware_validation_required": true
+}

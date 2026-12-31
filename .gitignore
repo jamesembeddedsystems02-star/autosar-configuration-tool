@@ -1,0 +1,7 @@
+/Build/
+/Logs/
+/Autosar-Configurator.pdb
+**/bin/
+**/obj/
+.vs/
+**/TriCore Debug (TASKING)/

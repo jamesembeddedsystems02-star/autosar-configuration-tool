@@ -1,0 +1,38 @@
+TC375 LITE KIT - MCAL CAN PERIODIC TX 0x123
+============================================
+
+Board profile
+-------------
+Board      : KIT_A2G_TC375_LITE
+CAN HW     : CAN0 / Node 0
+Bitrate    : 500000 bit/s
+TX pin     : P20.8 (IfxCan_TXD00_P20_8_OUT)
+RX pin     : P20.7 (IfxCan_RXD00B_P20_7_IN)
+TLE9251 STB: P20.6, LOW = normal mode
+CAN ID     : 0x123U (11-bit standard)
+Period     : 500 ms
+DLC        : 8
+First data : 12 34 56 78 00 00 00 00
+             bytes 4..7 are a little-endian transmit counter.
+
+Use the configurator
+--------------------
+1. Run Run-AUTOSAR-Configurator-FIXED.cmd.
+2. Open the Infineon -> TC375 target configuration.
+3. Keep Mcu, Port, Dio and Can selected.
+4. The active target is already set to 500 kbit/s, ID 0x123U, 500 ms, DLC 8.
+5. Run the TC375 MCAL generator.
+6. Run the TC375 AUTOSAR ADS project generator and select a known-good TC375 Lite Kit ADS project as the base.
+7. Import Generated/TC375_AUTOSAR_ADS into AURIX Development Studio and build TriCore Debug (TASKING).
+
+Ready-made ADS project
+----------------------
+Generated/TC375_AUTOSAR_ADS is already based on the uploaded working
+MCMCAN_1_KIT_TC375_LK_uds project. It contains the generated MCAL subset
+and Cpu0_Main integration for periodic ID 0x123 transmission.
+
+Validation
+----------
+See TC375_MCAL_VALIDATION_REPORT.md.
+Static checks pass. A TASKING target build, flash and physical CAN-bus test
+must still be performed on your workstation/hardware.

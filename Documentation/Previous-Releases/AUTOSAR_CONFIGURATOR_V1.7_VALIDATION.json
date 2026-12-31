@@ -1,0 +1,244 @@
+{
+  "data_arxml_files": 258,
+  "data_arxml_parse_errors": [],
+  "instance_file_count": 98,
+  "template_file_count": 98,
+  "active_duplicate_semantic_identities": [],
+  "template_instance_identity_mismatches": [],
+  "bswmd_module_defs": 98,
+  "tc375_starter_arxml_count": 20,
+  "tc375_starter_modules": [
+    "Adc",
+    "Can",
+    "Crc",
+    "CryIf",
+    "Crypto",
+    "Csm",
+    "Dio",
+    "Eth",
+    "Fls",
+    "Gpt",
+    "Icu",
+    "KeyM",
+    "Lin",
+    "Mcu",
+    "Ocu",
+    "Port",
+    "Pwm",
+    "SecOC",
+    "Spi",
+    "Wdg"
+  ],
+  "tc375_starter_missing_bswmd_defs": [],
+  "tc375_combined_module_count": 20,
+  "missing_required_v16_files": [],
+  "board_profiles_inventory": 40,
+  "tricore_board_profiles": [
+    "tc212l_stkit",
+    "tc264_trb",
+    "tc297_trb",
+    "tc375_mcal_adapter",
+    "tc399_trb"
+  ],
+  "classic_original_file_count": 1629,
+  "classic_integrated_file_count": 1631,
+  "classic_original_changed_files": [],
+  "classic_original_missing_files": [],
+  "classic_added_files": [
+    "boards/tc375_mcal_adapter/README.md",
+    "boards/tc375_mcal_adapter/build_config.mk"
+  ],
+  "script_static_balance": {
+    "Data/script/Application/Designer/ApplicationDesigner.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Application/Diagram/GenerateArchitectureDiagram.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Application/Import/ImportApplicationArxml.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Application/Integration/AutoMapComSignals.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Application/Project/NewApplication/NewApplication.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Application/Validate/ValidateApplication.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/CanIf/Check/CanIf.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Crypto/StackCheck/CryptoStack.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Generate/Application/ARXML/GenerateApplicationArxml.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Generate/Application/Code/GenerateApplicationCode.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Generate/Application/RTE/GenerateRteEcucMapping.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Generate/CCode/GenerateCCode.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Generate/ClassicPlatform/Overlay/GenerateClassicPlatformOverlay.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Generate/Infineon/TC375/McalAdapter/GenerateTC375McalAdapter.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Import/ARXML/ImportARXML.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Import/CDD/ImportCDD.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Import/DBC/ImportDBC.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Import/Infineon/TC375MCAL/ImportVendorArxml/ImportVendorArxml.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Project/ClassicPlatform/Analyze/AnalyzeClassicPlatform.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Project/ClassicPlatform/Configure/ConfigureClassicPlatform.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Project/ClassicPlatform/Sync/ImportClassicConfig.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Target/Infineon/TC375/Configure/ConfigureTC375.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Target/Infineon/TC375/Restore/RestoreGenericMcal.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    },
+    "Data/script/Target/Infineon/TC375/Validate/ValidateTC375.cs": {
+      "end_state": "code",
+      "brace_delta": 0,
+      "paren_delta": 0,
+      "bracket_delta": 0
+    }
+  },
+  "script_static_balance_failures": [],
+  "tc375_sample_c_sources": 13,
+  "tc375_sample_headers": 13,
+  "tc375_sample_c99_smoke_compile": "PASS (validated with gcc -std=c99 -Wall -Wextra -Werror; 13 objects)",
+  "limitations": [
+    "Windows WPF/C# script runtime not executable in Linux packaging environment; scripts were statically checked.",
+    "Licensed Infineon MC-ISAR MCAL source/BSWMD and iLLD are not redistributed.",
+    "TC375 starter ARXML uses the configurator bundled AUTOSAR 4.4 ECUC definitions; vendor-specific newer-release ARXML must be staged/adapted."
+  ],
+  "validation_errors": [],
+  "validation_pass": true,
+  "tc375_full_activation_simulation": {
+    "instance_modules": 98,
+    "template_modules": 98,
+    "identity_mismatches": 0,
+    "duplicate_semantic_identities": 0,
+    "result": "PASS"
+  },
+  "version": "1.7.0",
+  "validation_date": "2026-08-24",
+  "data_and_application_xml_files_checked": 260,
+  "data_and_application_xml_parse_errors": [],
+  "script_file_count": 24,
+  "application_required_files_missing": [],
+  "application_model": {
+    "name": "TC375DemoApplication",
+    "autosar_release": "R24-11",
+    "target": "Infineon_AURIX_TC375",
+    "data_types": 3,
+    "interfaces": 3,
+    "elements_or_arguments": 5,
+    "swcs": 3,
+    "ports": 4,
+    "runnables": 3,
+    "events": 3,
+    "data_accesses": 4,
+    "compositions": 1,
+    "prototypes": 3,
+    "connectors": 1,
+    "ecu_os_mappings": 3,
+    "com_mappings": 0,
+    "validation_issues": [],
+    "validation_result": "PASS"
+  },
+  "application_script_count": 9,
+  "application_c99_contract_smoke_compile": "PASS (3 SWC implementation skeleton objects compiled with gcc -std=c99 -Wall -Werror using a model-equivalent validation harness)",
+  "application_runtime_note": "Windows WPF/C# script host cannot be executed in the Linux packaging environment. New scripts were XML/model tested and statically checked for lexical delimiter balance; final menu/runtime behavior should be verified on Windows."
+}
