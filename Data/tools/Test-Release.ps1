@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $errors = @()
 
-Write-Host 'AUTOSAR Configurator V1.9.1 release validation'
+Write-Host 'AUTOSAR Configurator V2.3.0 release validation'
 Write-Host "Root: $root"
 
 $arxmlFiles = @(Get-ChildItem (Join-Path $root 'Data') -Filter '*.arxml' -Recurse)
@@ -33,7 +33,7 @@ if (-not (Test-Path -LiteralPath $runtimeConfig)) { $errors += 'Autosar-Configur
 elseif ((Get-Content -LiteralPath $runtimeConfig -Raw) -notmatch 'net8\.0') { $errors += 'The runtime configuration is not .NET 8.' }
 
 $scripts = @(Get-ChildItem (Join-Path $root 'Data\script') -Filter '*.cs' -Recurse)
-if ($scripts.Count -ne 31) { $errors += "Expected 31 configurator scripts; found $($scripts.Count)." }
+if ($scripts.Count -ne 37) { $errors += "Expected 37 configurator scripts; found $($scripts.Count)." }
 Write-Host "Configurator scripts: $($scripts.Count)"
 
 $generatedUds = Join-Path $root 'Generated\TC375_UDS_MCMCAN'

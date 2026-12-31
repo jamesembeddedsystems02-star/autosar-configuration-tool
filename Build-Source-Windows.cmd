@@ -9,7 +9,7 @@ if errorlevel 1 (
   exit /b 2
 )
 
-set "publish_dir=%~dp0Build\Autosar-Configurator.V2.0.1-win-x86"
+set "publish_dir=%~dp0Build\Autosar-Configurator.V2.3.0-win-x86"
 
 dotnet.exe publish "%~dp0Source\Autosar-Configurator\Autosar-Configurator.csproj" ^
   -c Release -r win-x86 --self-contained true ^
@@ -26,9 +26,9 @@ if errorlevel 8 exit /b 8
 robocopy "%~dp0Documentation" "%publish_dir%\Documentation" /E /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 exit /b 8
 
-for %%F in (Run-AUTOSAR-Configurator.cmd Run-AUTOSAR-Configurator-FIXED.cmd Validate-Release.cmd Validate-Port.cmd Validate-IoHwAb.cmd NOTICE_CLASSIC_PLATFORM.txt AUTOSAR_CONFIGURATOR_V1.9.1_README.md CHANGELOG_V2.0.1.md TEST_REPORT_V1.9.1.md AUTOSAR_CONFIGURATOR_V1.9.1_VALIDATION.json) do (
+for %%F in (Run-AUTOSAR-Configurator.cmd Run-AUTOSAR-Configurator-FIXED.cmd Validate-Release.cmd Validate-Port.cmd Validate-IoHwAb.cmd LICENSE NOTICE_CLASSIC_PLATFORM.txt ADAPTIVE_AUTOSAR_README.md CHANGELOG_V2.3.0.md) do (
   if exist "%~dp0%%F" copy /y "%~dp0%%F" "%publish_dir%\%%F" >nul
 )
 
-echo Complete V2.0.1 build published to "%publish_dir%".
+echo Complete V2.3.0 build published to "%publish_dir%".
 exit /b 0

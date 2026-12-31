@@ -1,0 +1,58 @@
+name: Build Windows app
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      APP_DIR: Build\Autosar-Configurator.V2.3.0-win-x86
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        shell: cmd
+        run: call Build-Source-Windows.cmd
+
+      - name: Validate the built package
+        shell: cmd
+        run: call "%APP_DIR%\Validate-Release.cmd"
+
+      - name: Validate the Adaptive project
+        shell: powershell
+        run: .\Tools\Validate-Adaptive-AUTOSAR.ps1 -Root $PWD.Path
+
+      - name: Check that the app starts
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path "$env:APP_DIR\Autosar-Configurator.exe"
+          $version = (Get-Item $exe).VersionInfo.FileVersion
+          if ($version -ne '2.3.0.0') { throw "Unexpected file version: $version" }
+          $app = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 20
+          $app.Refresh()
+          $log = "$env:APP_DIR\Logs\AutosarConfigurator-crash.log"
+          if (Test-Path $log) { Get-Content $log; throw 'The app logged an error at startup.' }
+          if ($app.HasExited) { throw "The app exited with code $($app.ExitCode)." }
+          if ($app.MainWindowTitle -notlike '*Configurator*') { throw "Main window not shown. Title: '$($app.MainWindowTitle)'" }
+          Write-Host "Started: $($app.MainWindowTitle)"
+          Stop-Process -Id $app.Id
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Autosar-Configurator-V2.3.0-win-x86
+          path: ${{ env.APP_DIR }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30

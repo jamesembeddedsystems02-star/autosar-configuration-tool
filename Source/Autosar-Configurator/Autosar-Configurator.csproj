@@ -14,13 +14,13 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <PublishSingleFile>false</PublishSingleFile>
     <PublishReadyToRun>false</PublishReadyToRun>
-    <AssemblyVersion>1.9.1.0</AssemblyVersion>
-    <FileVersion>1.9.1.0</FileVersion>
+    <AssemblyVersion>2.3.0.0</AssemblyVersion>
+    <FileVersion>2.3.0.0</FileVersion>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <SignAssembly>True</SignAssembly>
     <Company>DJS Studio -- ddsilence@sina.cn</Company>
     <Copyright>DJS Studio -- ddsilence@sina.cn All right reserved</Copyright>
-    <Version>1.9.1</Version>
+    <Version>2.3.0</Version>
     <PackageId>Autosar-Configurator</PackageId>
     <Authors>DJS Studio</Authors>
     <Product>Autosar-Configurator</Product>
