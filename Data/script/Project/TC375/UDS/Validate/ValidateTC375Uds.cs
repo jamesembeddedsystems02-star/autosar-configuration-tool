@@ -26,6 +26,7 @@ class Script
             if(phys==func||phys==resp||func==resp)errors.Add("Physical, functional and response CAN IDs must be different.");
             int baud=GetInt(c,"CanNominalBaudRate",errors); if(baud!=500000)warnings.Add("The TC375 reference profile uses 500000 bit/s; current value is "+baud+".");
             int dlc=GetInt(c,"CanDlc",errors); if(dlc!=8)errors.Add("This example ISO-TP implementation uses Classical CAN DLC=8.");
+            if(GetInt(c,"CanNode",errors)!=0||GetInt(c,"CanControllerId",errors)!=0)errors.Add("This example supports CAN0 node 0 only.");
             int max=GetInt(c,"MaxDiagnosticPayload",errors); if(max<64||max>4095)errors.Add("MaxDiagnosticPayload must be 64..4095 for this example.");
             int st=GetInt(c,"CanTpSTminMs",errors); if(st<0||st>127)errors.Add("CanTpSTminMs must be 0..127.");
             foreach(string f in new[]{"uds_services.csv","dids.csv","dtcs.csv"})if(!File.Exists(Path.Combine(dir,f)))errors.Add("Missing "+f);

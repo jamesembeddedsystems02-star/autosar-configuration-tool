@@ -51,6 +51,7 @@ class Script
         if(phys>0x7FFu||func>0x7FFu||resp>0x7FFu)throw new Exception("This example requires standard 11-bit diagnostic CAN IDs.");
         if(phys==func||phys==resp||func==resp)throw new Exception("Physical, functional and response CAN IDs must be unique.");
         if(GetInt(c,"CanDlc",8)!=8)throw new Exception("This example is Classical CAN ISO-TP and requires CanDlc=8.");
+        if(GetInt(c,"CanNode",0)!=0||GetInt(c,"CanControllerId",0)!=0)throw new Exception("This example supports CAN0 node 0 only. Set CanNode=0 and CanControllerId=0.");
         int max=GetInt(c,"MaxDiagnosticPayload",1024);if(max<64||max>4095)throw new Exception("MaxDiagnosticPayload must be 64..4095.");
     }
 
