@@ -68,9 +68,14 @@ class Script
             string rn=r.GetAttribute("Name"),sym=Id(Symbol(r));bool server=IsServerRunnable(m,swc,rn);c.AppendLine();c.AppendLine(RunnablePrototype(m,swc,r)+"\n{");
             var accesses=m.SelectNodes("/ApplicationProject/Accesses/Access[@Swc='"+X(swc)+"' and @Runnable='"+X(rn)+"']");var vars=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach(XmlElement a in accesses){string port=a.GetAttribute("Port"),elem=a.GetAttribute("Element"),k=a.GetAttribute("Kind").ToUpperInvariant(),inf=PortInterface(m,swc,port),t=ElementType(m,inf,elem),v=Id(elem)+"_value";if(vars.Add(v))c.AppendLine("    "+t+" "+v+" = ("+t+")0;");if(k=="READ"||k=="READWRITE")c.AppendLine("    (void)Rte_Read_"+Id(port)+"_"+Id(elem)+"(&"+v+");");}
-            c.AppendLine("    /* USER CODE BEGIN "+sym+" */");string old;if(preserved.TryGetValue(sym,out old)&&!string.IsNullOrWhiteSpace(old))foreach(string line in old.Replace("\r","").Split('\n'))c.AppendLine("    "+line);else c.AppendLine("    /* TODO: implement "+rn+". */");c.AppendLine("    /* USER CODE END "+sym+" */");
+            c.AppendLine("    /* USER CODE BEGIN "+sym+" */");string old;if(preserved.TryGetValue(sym,out old)){preserved.Remove(sym);foreach(string line in old.Split('\n'))c.AppendLine(line);}else c.AppendLine("    /* TODO: implement "+rn+". */");c.AppendLine("    /* USER CODE END "+sym+" */");
             foreach(XmlElement a in accesses){string k=a.GetAttribute("Kind").ToUpperInvariant();if(k=="WRITE"||k=="READWRITE"){string elem=a.GetAttribute("Element"),v=Id(elem)+"_value";c.AppendLine("    (void)Rte_Write_"+Id(a.GetAttribute("Port"))+"_"+Id(elem)+"("+v+");");}}
             if(server)c.AppendLine("    return E_OK;");c.AppendLine("}");
+        }
+        foreach(var orphan in preserved)
+        {
+            c.AppendLine();c.AppendLine("/* Runnable "+orphan.Key+" is no longer in the model. Its code is kept here until you move or delete it. */\n#if 0");
+            c.AppendLine("    /* USER CODE BEGIN "+orphan.Key+" */");foreach(string line in orphan.Value.Split('\n'))c.AppendLine(line);c.AppendLine("    /* USER CODE END "+orphan.Key+" */\n#endif");
         }
         File.WriteAllText(srcPath,c.ToString(),new UTF8Encoding(false));
 
@@ -102,7 +107,7 @@ class Script
 
     private static string RunnablePrototype(XmlDocument m,string swc,XmlElement r){string rn=r.GetAttribute("Name"),sym=Id(Symbol(r));XmlElement ev=m.SelectSingleNode("/ApplicationProject/Events/Event[@Swc='"+X(swc)+"' and @Runnable='"+X(rn)+"' and @Type='OperationInvoked']") as XmlElement;if(ev==null)return "void "+sym+"(void)";string inf=PortInterface(m,swc,ev.GetAttribute("Port")),op=ev.GetAttribute("ElementOrOperation");return "Std_ReturnType "+sym+"("+OperationArgs(m,inf,op)+")";}
     private static bool IsServerRunnable(XmlDocument m,string swc,string rn){return m.SelectSingleNode("/ApplicationProject/Events/Event[@Swc='"+X(swc)+"' and @Runnable='"+X(rn)+"' and @Type='OperationInvoked']")!=null;}
-    private static Dictionary<string,string> LoadUserBlocks(string path){var d=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);if(!File.Exists(path))return d;string t=File.ReadAllText(path);MatchCollection ms=Regex.Matches(t,@"/\* USER CODE BEGIN ([A-Za-z_][A-Za-z0-9_]*) \*/(?<body>.*?)/\* USER CODE END \1 \*/",RegexOptions.Singleline);foreach(Match m in ms)d[m.Groups[1].Value]=m.Groups["body"].Value.Trim('\r','\n',' ');return d;}
+    private static Dictionary<string,string> LoadUserBlocks(string path){var d=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);if(!File.Exists(path))return d;string t=File.ReadAllText(path).Replace("\r\n","\n");MatchCollection ms=Regex.Matches(t,@"/\* USER CODE BEGIN ([A-Za-z_][A-Za-z0-9_]*) \*/[ \t]*\n(?<body>.*?)\n?[ \t]*/\* USER CODE END \1 \*/",RegexOptions.Singleline);foreach(Match m in ms){string body=m.Groups["body"].Value;if(!string.IsNullOrWhiteSpace(body)&&!Regex.IsMatch(body,@"\A\s*/\* TODO: implement [^\n]*\*/\s*\z"))d[m.Groups[1].Value]=body;}return d;}
     private static string OperationArgs(XmlDocument m,string inf,string op){var a=new List<string>();foreach(XmlElement e in m.SelectNodes("/ApplicationProject/Elements/Element[@Interface='"+X(inf)+"' and @Operation='"+X(op)+"']")){string t=TypeName(e.GetAttribute("Type")),n=Id(e.GetAttribute("Name")),d=e.GetAttribute("Direction").ToUpperInvariant();a.Add((d=="OUT"||d=="INOUT")?t+" *"+n:t+" "+n);}return a.Count==0?"void":string.Join(", ",a.ToArray());}
     private static string LastArgName(string signature){int a=signature.LastIndexOf('*');if(a<0)return"";string x=signature.Substring(a+1);int e=x.IndexOf(')');if(e>=0)x=x.Substring(0,e);return Id(x.Trim());}
     private static string InterfaceKind(XmlDocument m,string inf){XmlElement x=m.SelectSingleNode("/ApplicationProject/Interfaces/Interface[@Name='"+X(inf)+"']") as XmlElement;return x==null?"SenderReceiver":x.GetAttribute("Kind");}
