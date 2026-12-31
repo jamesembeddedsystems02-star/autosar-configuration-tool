@@ -1,19 +1,19 @@
 #include "Dem_Uds.h"
+#include <string.h>
 
-static Dem_UdsDtcType g_dtcs[] =
+/* Generated from dtcs.csv. */
+static const Dem_UdsDtcType g_initialDtcs[] =
 {
-    { 0xC10001u, 0x08u, "CAN_Communication_Fault" },
-    { 0xC10101u, 0x00u, "Sensor_Plausibility" },
-    { 0xC10201u, 0x00u, "Overtemperature" }
+@@DTC_TABLE@@
 };
+
+static Dem_UdsDtcType g_dtcs[sizeof(g_initialDtcs) / sizeof(g_initialDtcs[0])];
 
 static boolean g_dtcSettingEnabled = TRUE;
 
 void Dem_UdsInit(void)
 {
-    g_dtcs[0].status = 0x08u;
-    g_dtcs[1].status = 0x00u;
-    g_dtcs[2].status = 0x00u;
+    (void)memcpy(g_dtcs, g_initialDtcs, sizeof(g_dtcs));
     g_dtcSettingEnabled = TRUE;
 }
 

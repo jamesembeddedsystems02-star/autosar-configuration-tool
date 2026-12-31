@@ -29,6 +29,8 @@ class Script
             CopyDirectory(templateDir,outDir);
 
             var tokens=BuildTokens(cfg);
+            var dids=ReadCsv(Path.Combine(exampleDir,"dids.csv"),8); var dtcs=ReadCsv(Path.Combine(exampleDir,"dtcs.csv"),4);
+            AddDidTokens(dids,tokens); AddDtcTokens(dtcs,tokens);
             ReplaceTokens(outDir,tokens);
 
             string configDir=Path.Combine(outDir,"config"); Directory.CreateDirectory(configDir);
@@ -38,7 +40,7 @@ class Script
                 string src=Path.Combine(exampleDir,name); if(File.Exists(src))File.Copy(src,Path.Combine(configDir,name),true);
             }
             WriteReadme(outDir,cfg);
-            WriteGenerationReport(outDir,cfg,tokens);
+            WriteGenerationReport(outDir,cfg,dids,dtcs);
 
             MessageBox.Show("TC375 UDS/MCMCAN example generated successfully.\r\n\r\nOutput:\r\n"+outDir+"\r\n\r\nHost smoke test: build CMakeLists.txt with a desktop C compiler.\r\nTarget: add build\\Tasking_AurixStudio.mk sources to your working TC375 MCMCAN/iLLD project and merge the startup/1ms hooks.","TC375 UDS code generation",MessageBoxButtons.OK,MessageBoxIcon.Information);
         }
@@ -72,6 +74,66 @@ class Script
         return t;
     }
 
+    private static List<string[]> ReadCsv(string path,int minColumns)
+    {
+        var rows=new List<string[]>(); string[] lines=File.ReadAllLines(path);
+        for(int i=1;i<lines.Length;i++)
+        {
+            if(lines[i].Trim().Length==0)continue;
+            string[] f=lines[i].Split(',').Select(x=>x.Trim()).ToArray();
+            if(f.Length<minColumns)throw new Exception(Path.GetFileName(path)+" line "+(i+1)+": expected at least "+minColumns+" columns.");
+            rows.Add(f);
+        }
+        if(rows.Count==0)throw new Exception(Path.GetFileName(path)+" has no entries.");
+        return rows;
+    }
+
+    // Columns: DID,Name,Length,Read,Write,Session,Security,InitialValue
+    private static void AddDidTokens(List<string[]> rows,Dictionary<string,string> tokens)
+    {
+        var storage=new List<string>(); var table=new List<string>(); var seen=new HashSet<uint>();
+        foreach(string[] f in rows)
+        {
+            string at="dids.csv, DID "+f[0]+": "; uint did=ParseUInt(f[0]); int length;
+            if(did>0xFFFFu)throw new Exception(at+"must be a 16-bit value.");
+            if(!seen.Add(did))throw new Exception(at+"is listed twice.");
+            if(!int.TryParse(f[2],out length)||length<1||length>4092)throw new Exception(at+"Length must be 1..4092.");
+            string session=f[5].ToUpperInvariant(),security=f[6].ToUpperInvariant();
+            string sessionC=session=="ALL"?"0u":session=="EXTENDED"?"UDS_SESSION_EXTENDED":session=="PROGRAMMING"?"UDS_SESSION_PROGRAMMING":null;
+            if(sessionC==null)throw new Exception(at+"Session must be ALL, EXTENDED or PROGRAMMING.");
+            if(security!="NONE"&&security!="LEVEL1")throw new Exception(at+"Security must be NONE or LEVEL1.");
+            string name="g_did_"+did.ToString("X4",CultureInfo.InvariantCulture);
+            storage.Add("static uint8 "+name+"["+length+"] = { "+string.Join(", ",InitialBytes(f[7],length,at).Select(b=>"0x"+b.ToString("X2")+"u").ToArray())+" }; /* "+CText(f[1])+" */");
+            table.Add("    { 0x"+did.ToString("X4",CultureInfo.InvariantCulture)+"u, "+name+", "+length+"u, "+Flag(f[3],at)+", "+Flag(f[4],at)+", "+sessionC+", "+(security=="LEVEL1"?"TRUE":"FALSE")+" }");
+        }
+        tokens["@@DID_STORAGE@@"]=string.Join("\n",storage.ToArray()); tokens["@@DID_TABLE@@"]=string.Join(",\n",table.ToArray());
+    }
+
+    // Columns: DTC,Name,InitialStatus,Description
+    private static void AddDtcTokens(List<string[]> rows,Dictionary<string,string> tokens)
+    {
+        var table=new List<string>(); var seen=new HashSet<uint>();
+        foreach(string[] f in rows)
+        {
+            string at="dtcs.csv, DTC "+f[0]+": "; uint dtc=ParseUInt(f[0]),status=ParseUInt(f[2]);
+            if(dtc>=0xFFFFFFu)throw new Exception(at+"must be below 0xFFFFFF.");
+            if(status>0xFFu)throw new Exception(at+"InitialStatus must be one byte.");
+            if(!seen.Add(dtc))throw new Exception(at+"is listed twice.");
+            table.Add("    { 0x"+dtc.ToString("X6",CultureInfo.InvariantCulture)+"u, 0x"+status.ToString("X2",CultureInfo.InvariantCulture)+"u, \""+CText(f[1])+"\" }");
+        }
+        tokens["@@DTC_TABLE@@"]=string.Join(",\n",table.ToArray());
+    }
+
+    // Text with exactly Length characters, or hexadecimal with two digits per byte.
+    private static byte[] InitialBytes(string value,int length,string at)
+    {
+        if(value.Length==length&&value.All(c=>c>=0x20&&c<0x7F))return value.Select(c=>(byte)c).ToArray();
+        if(value.Length==2*length&&value.All(Uri.IsHexDigit))return Enumerable.Range(0,length).Select(i=>Convert.ToByte(value.Substring(2*i,2),16)).ToArray();
+        throw new Exception(at+"InitialValue must be "+length+" characters of text or "+(2*length)+" hexadecimal digits.");
+    }
+    private static string Flag(string s,string at){if(s=="1")return"TRUE";if(s=="0")return"FALSE";throw new Exception(at+"Read and Write must be 0 or 1.");}
+    private static string CText(string s){return new string((s??"").Select(c=>char.IsLetterOrDigit(c)&&c<0x80||c=='_'||c==' '||c=='-'?c:'_').ToArray());}
+
     private static void ReplaceTokens(string root,Dictionary<string,string> tokens)
     {
         var textExt=new HashSet<string>(new[]{".c",".h",".md",".txt",".ini",".mk",".arxml",".xml",".csv",".dbc",".ps1",".cmd"},StringComparer.OrdinalIgnoreCase);
@@ -92,9 +154,9 @@ class Script
         var s=new StringBuilder();s.AppendLine("# "+Get(c,"ProjectName","TC375_UDS_MCMCAN"));s.AppendLine();s.AppendLine("Generated by AUTOSAR Configurator TC375 UDS example generator.");s.AppendLine();s.AppendLine("## Transport");s.AppendLine("- Target: `"+Get(c,"Device","TC375")+"`");s.AppendLine("- MCMCAN CAN0 Node "+Get(c,"CanNode","0")+", "+Get(c,"CanNominalBaudRate","500000")+" bit/s, Classical CAN 8-byte frames");s.AppendLine("- Physical request: `"+Get(c,"PhysicalRequestId","0x7E0")+"`");s.AppendLine("- Functional request: `"+Get(c,"FunctionalRequestId","0x7DF")+"`");s.AppendLine("- ECU response: `"+Get(c,"ResponseId","0x7E8")+"`");s.AppendLine("- ISO-TP BS="+Get(c,"CanTpBlockSize","8")+", STmin="+Get(c,"CanTpSTminMs","5")+" ms");s.AppendLine();s.AppendLine("## Layers");s.AppendLine("`MCMCAN/iLLD -> CanIf-like adapter -> ISO-TP/CanTp -> PduR-like router -> DCM -> application callouts / DEM example`");s.AppendLine();s.AppendLine("## Host test");s.AppendLine("```sh\ncmake -S . -B build-host\ncmake --build build-host\n./build-host/uds_host_demo\n```");s.AppendLine();s.AppendLine("## TC375 target integration");s.AppendLine("1. Import the official Infineon `MCMCAN_1_KIT_TC375_LK` example into AURIX Development Studio, or use your already working MCMCAN project.");s.AppendLine("2. Add `include/` and the target sources listed in `build/Tasking_AurixStudio.mk`.");s.AppendLine("3. Define `UDS_TARGET_AURIX=1`.");s.AppendLine("4. Verify `"+Get(c,"RxIlldSymbol","")+"` and `"+Get(c,"TxIlldSymbol","")+"` against the installed `IfxCan_PinMap.h`.");s.AppendLine("5. Call `Uds_Example_StartupHook()` after clocks/ports are ready and `Uds_Example_1msTask()` every 1 ms.");s.AppendLine();s.AppendLine("## Production boundary");s.AppendLine("This is an educational/integration example, not a certified AUTOSAR DCM/CanTp/DEM implementation. The 0x27 algorithm is intentionally weak and must be replaced with an OEM security design. Flash download services are disabled.");File.WriteAllText(Path.Combine(outDir,"README.md"),s.ToString(),new UTF8Encoding(false));
     }
 
-    private static void WriteGenerationReport(string outDir,Dictionary<string,string> c,Dictionary<string,string> t)
+    private static void WriteGenerationReport(string outDir,Dictionary<string,string> c,List<string[]> dids,List<string[]> dtcs)
     {
-        string report=Path.Combine(outDir,"report");Directory.CreateDirectory(report);var s=new StringBuilder();s.AppendLine("TC375 UDS/MCMCAN Generation Report");s.AppendLine("Generated="+DateTime.Now.ToString("s"));s.AppendLine("Project="+Get(c,"ProjectName",""));s.AppendLine("Device="+Get(c,"Device",""));s.AppendLine("CAN="+Get(c,"CanNominalBaudRate","")+" bps");s.AppendLine("PhysicalRequest="+Get(c,"PhysicalRequestId",""));s.AppendLine("FunctionalRequest="+Get(c,"FunctionalRequestId",""));s.AppendLine("Response="+Get(c,"ResponseId",""));s.AppendLine("Services=0x10,0x11,0x14,0x19,0x22,0x27,0x28,0x2E,0x31,0x3E,0x85");s.AppendLine("DIDs=0xF190,0xF187,0xF18C,0x1234,0x1235");s.AppendLine("DTCs=0xC10001,0xC10101,0xC10201");s.AppendLine("SecurityAccess=DEMO_ONLY");File.WriteAllText(Path.Combine(report,"GenerationReport.txt"),s.ToString(),new UTF8Encoding(false));
+        string report=Path.Combine(outDir,"report");Directory.CreateDirectory(report);var s=new StringBuilder();s.AppendLine("TC375 UDS/MCMCAN Generation Report");s.AppendLine("Generated="+DateTime.Now.ToString("s"));s.AppendLine("Project="+Get(c,"ProjectName",""));s.AppendLine("Device="+Get(c,"Device",""));s.AppendLine("CAN="+Get(c,"CanNominalBaudRate","")+" bps");s.AppendLine("PhysicalRequest="+Get(c,"PhysicalRequestId",""));s.AppendLine("FunctionalRequest="+Get(c,"FunctionalRequestId",""));s.AppendLine("Response="+Get(c,"ResponseId",""));s.AppendLine("Services=0x10,0x11,0x14,0x19,0x22,0x27,0x28,0x2E,0x31,0x3E,0x85");s.AppendLine("DIDs="+string.Join(",",dids.Select(x=>x[0]).ToArray()));s.AppendLine("DTCs="+string.Join(",",dtcs.Select(x=>x[0]).ToArray()));s.AppendLine("SecurityAccess=DEMO_ONLY");File.WriteAllText(Path.Combine(report,"GenerationReport.txt"),s.ToString(),new UTF8Encoding(false));
     }
 
     private static Dictionary<string,string> LoadIni(string p){var d=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);foreach(string raw in File.ReadAllLines(p)){string x=raw.Trim();if(x.Length==0||x.StartsWith("#")||x.StartsWith(";"))continue;int i=x.IndexOf('=');if(i>0)d[x.Substring(0,i).Trim()]=x.Substring(i+1).Trim();}return d;}

@@ -263,7 +263,7 @@ static void Dcm_Service22(const uint8 *req, uint16 len, boolean functional)
         }
         response[out++] = req[pos];
         response[out++] = req[pos + 1u];
-        nrc = Dcm_AppReadDid(did, &response[out], (uint16)(UDS_MAX_PAYLOAD - out), &didLength);
+        nrc = Dcm_AppReadDid(did, g_session, g_securityUnlocked, &response[out], (uint16)(UDS_MAX_PAYLOAD - out), &didLength);
         if (nrc != 0u)
         {
             Dcm_Negative(0x22u, nrc, functional);
@@ -386,16 +386,22 @@ static void Dcm_Service2E(const uint8 *req, uint16 len, boolean functional)
 {
     uint8 response[3];
     uint16 did;
+    uint8 nrc;
     if (len < 4u)
     {
         Dcm_Negative(0x2Eu, DCM_NRC_INCORRECT_MESSAGE_LENGTH, functional);
         return;
     }
-    if (!Dcm_RequireExtended(0x2Eu, functional) || !Dcm_RequireSecurity(0x2Eu, functional)) return;
-    did = (uint16)(((uint16)req[1] << 8u) | req[2]);
-    if (Dcm_AppWriteDid(did, &req[3], (uint16)(len - 3u)) != E_OK)
+    if (g_session == UDS_SESSION_DEFAULT)
     {
-        Dcm_Negative(0x2Eu, DCM_NRC_REQUEST_OUT_OF_RANGE, functional);
+        Dcm_Negative(0x2Eu, DCM_NRC_SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION, functional);
+        return;
+    }
+    did = (uint16)(((uint16)req[1] << 8u) | req[2]);
+    nrc = Dcm_AppWriteDid(did, g_session, g_securityUnlocked, &req[3], (uint16)(len - 3u));
+    if (nrc != 0u)
+    {
+        Dcm_Negative(0x2Eu, nrc, functional);
         return;
     }
     response[0] = 0x6Eu;

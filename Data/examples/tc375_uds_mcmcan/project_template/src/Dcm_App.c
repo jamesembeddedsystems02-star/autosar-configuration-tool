@@ -6,14 +6,30 @@
 #include "IfxStm.h"
 #endif
 
-#define DCM_APP_NRC_RESPONSE_TOO_LONG    0x14u
-#define DCM_APP_NRC_REQUEST_OUT_OF_RANGE 0x31u
+#define DCM_APP_NRC_INCORRECT_MESSAGE_LENGTH 0x13u
+#define DCM_APP_NRC_RESPONSE_TOO_LONG        0x14u
+#define DCM_APP_NRC_REQUEST_OUT_OF_RANGE     0x31u
+#define DCM_APP_NRC_SECURITY_ACCESS_DENIED   0x33u
 
-static uint8 g_vin[17] = { 'W','V','W','T','3','7','5','U','D','S','D','E','M','O','0','0','1' };
-static uint8 g_partNumber[12] = { 'T','C','3','7','5','-','U','D','S','-','0','1' };
-static uint8 g_serial[10] = { 'S','N','3','7','5','0','0','0','0','1' };
-static uint8 g_retarderStatus[2] = { 0x00u, 0x00u };
-static uint8 g_temperature[2] = { 0x00u, 0x55u };
+/* Generated from dids.csv. Session and Security apply to reading and writing. */
+@@DID_STORAGE@@
+
+typedef struct
+{
+    uint16 did;
+    uint8 *data;
+    uint16 length;
+    boolean readable;
+    boolean writable;
+    uint8 session;      /* 0: any session */
+    boolean secured;
+} Dcm_AppDidType;
+
+static const Dcm_AppDidType g_dids[] =
+{
+@@DID_TABLE@@
+};
+
 static uint32 g_seed = 0x13572468u;
 static boolean g_resetRequested = FALSE;
 static boolean g_commEnabled = TRUE;
@@ -27,33 +43,48 @@ void Dcm_AppInit(void)
     g_routineState = 0u;
 }
 
-static uint8 CopyDid(const uint8 *src, uint16 srcLength, uint8 *data, uint16 maxLength, uint16 *length)
+static const Dcm_AppDidType *Dcm_AppFindDid(uint16 did)
 {
-    if ((src == NULL) || (data == NULL) || (length == NULL)) return DCM_APP_NRC_REQUEST_OUT_OF_RANGE;
-    if (srcLength > maxLength) return DCM_APP_NRC_RESPONSE_TOO_LONG;
-    (void)memcpy(data, src, srcLength);
-    *length = srcLength;
+    uint16 i;
+    for (i = 0u; i < (uint16)(sizeof(g_dids) / sizeof(g_dids[0])); ++i)
+    {
+        if (g_dids[i].did == did) return &g_dids[i];
+    }
+    return NULL;
+}
+
+static uint8 Dcm_AppCheckAccess(const Dcm_AppDidType *entry, uint8 session, boolean unlocked)
+{
+    if ((entry->session != 0u) && (entry->session != session)) return DCM_APP_NRC_REQUEST_OUT_OF_RANGE;
+    if (entry->secured && !unlocked) return DCM_APP_NRC_SECURITY_ACCESS_DENIED;
     return 0u;
 }
 
-uint8 Dcm_AppReadDid(uint16 did, uint8 *data, uint16 maxLength, uint16 *length)
+uint8 Dcm_AppReadDid(uint16 did, uint8 session, boolean unlocked,
+                     uint8 *data, uint16 maxLength, uint16 *length)
 {
-    switch (did)
-    {
-        case 0xF190u: return CopyDid(g_vin, (uint16)sizeof(g_vin), data, maxLength, length);
-        case 0xF187u: return CopyDid(g_partNumber, (uint16)sizeof(g_partNumber), data, maxLength, length);
-        case 0xF18Cu: return CopyDid(g_serial, (uint16)sizeof(g_serial), data, maxLength, length);
-        case 0x1234u: return CopyDid(g_retarderStatus, (uint16)sizeof(g_retarderStatus), data, maxLength, length);
-        case 0x1235u: return CopyDid(g_temperature, (uint16)sizeof(g_temperature), data, maxLength, length);
-        default: return DCM_APP_NRC_REQUEST_OUT_OF_RANGE;
-    }
+    const Dcm_AppDidType *entry = Dcm_AppFindDid(did);
+    uint8 nrc;
+    if ((entry == NULL) || !entry->readable || (data == NULL) || (length == NULL)) return DCM_APP_NRC_REQUEST_OUT_OF_RANGE;
+    nrc = Dcm_AppCheckAccess(entry, session, unlocked);
+    if (nrc != 0u) return nrc;
+    if (entry->length > maxLength) return DCM_APP_NRC_RESPONSE_TOO_LONG;
+    (void)memcpy(data, entry->data, entry->length);
+    *length = entry->length;
+    return 0u;
 }
 
-Std_ReturnType Dcm_AppWriteDid(uint16 did, const uint8 *data, uint16 length)
+uint8 Dcm_AppWriteDid(uint16 did, uint8 session, boolean unlocked,
+                      const uint8 *data, uint16 length)
 {
-    if ((did != 0x1234u) || (data == NULL) || (length != 2u)) return E_NOT_OK;
-    (void)memcpy(g_retarderStatus, data, 2u);
-    return E_OK;
+    const Dcm_AppDidType *entry = Dcm_AppFindDid(did);
+    uint8 nrc;
+    if ((entry == NULL) || !entry->writable || (data == NULL)) return DCM_APP_NRC_REQUEST_OUT_OF_RANGE;
+    nrc = Dcm_AppCheckAccess(entry, session, unlocked);
+    if (nrc != 0u) return nrc;
+    if (length != entry->length) return DCM_APP_NRC_INCORRECT_MESSAGE_LENGTH;
+    (void)memcpy(entry->data, data, length);
+    return 0u;
 }
 
 uint32 Dcm_AppGetSeed(void)
