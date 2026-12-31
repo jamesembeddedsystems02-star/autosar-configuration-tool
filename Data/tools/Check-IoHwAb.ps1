@@ -42,7 +42,7 @@ function Read-Values($Container) {
 
 function Require-Value($Values, [string]$Name, [string]$ContainerName) {
     if (-not $Values.ContainsKey($Name) -or [string]::IsNullOrWhiteSpace([string]$Values[$Name])) {
-        Add-Error "$ContainerName: required parameter $Name is missing or empty."
+        Add-Error "${ContainerName}: required parameter $Name is missing or empty."
         return $null
     }
     return ([string]$Values[$Name]).Trim()
@@ -53,7 +53,7 @@ function Read-Boolean($Values, [string]$Name, [string]$ContainerName) {
     if ($null -eq $text) { return $null }
     if ($text -match '^(?i:true|1)$') { return $true }
     if ($text -match '^(?i:false|0)$') { return $false }
-    Add-Error "$ContainerName: $Name must be true, false, 1 or 0."
+    Add-Error "${ContainerName}: $Name must be true, false, 1 or 0."
     return $null
 }
 
@@ -69,7 +69,7 @@ function Read-UInt($Values, [string]$Name, [string]$ContainerName, [uint64]$Mini
         if ($number -lt $Minimum -or $number -gt $Maximum) { throw 'out of range' }
         return $number
     } catch {
-        Add-Error "$ContainerName: $Name must be in range $Minimum..$Maximum."
+        Add-Error "${ContainerName}: $Name must be in range $Minimum..$Maximum."
         return $null
     }
 }
@@ -79,7 +79,7 @@ function Read-Double($Values, [string]$Name, [string]$ContainerName) {
     if ($null -eq $text) { return $null }
     $number = 0.0
     if (-not [double]::TryParse($text, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$number) -or [double]::IsNaN($number) -or [double]::IsInfinity($number)) {
-        Add-Error "$ContainerName: $Name must be a finite floating-point value using '.' as the decimal separator."
+        Add-Error "${ContainerName}: $Name must be a finite floating-point value using '.' as the decimal separator."
         return $null
     }
     return $number
@@ -90,7 +90,7 @@ function Read-Enum($Values, [string]$Name, [string]$ContainerName, [string[]]$Al
     if ($null -eq $text) { return $null }
     $value = $text.ToUpperInvariant()
     if ($Allowed -notcontains $value) {
-        Add-Error "$ContainerName: $Name must be one of $($Allowed -join ', ')."
+        Add-Error "${ContainerName}: $Name must be one of $($Allowed -join ', ')."
         return $null
     }
     return $value
@@ -159,8 +159,8 @@ if ($modules.Count -ne 1) {
                 $physicalMinimum = Read-Double $values 'IoHwAbPhysicalMinimum' $name
                 $physicalMaximum = Read-Double $values 'IoHwAbPhysicalMaximum' $name
                 [void](Read-UInt $values 'IoHwAbFilterSamples' $name 1 64)
-                if ($null -ne $rawMinimum -and $null -ne $rawMaximum -and $rawMinimum -ge $rawMaximum) { Add-Error "$name: IoHwAbRawMinimum must be less than IoHwAbRawMaximum." }
-                if ($null -ne $physicalMinimum -and $null -ne $physicalMaximum -and $physicalMinimum -ge $physicalMaximum) { Add-Error "$name: IoHwAbPhysicalMinimum must be less than IoHwAbPhysicalMaximum." }
+                if ($null -ne $rawMinimum -and $null -ne $rawMaximum -and $rawMinimum -ge $rawMaximum) { Add-Error "${name}: IoHwAbRawMinimum must be less than IoHwAbRawMaximum." }
+                if ($null -ne $physicalMinimum -and $null -ne $physicalMaximum -and $physicalMinimum -ge $physicalMaximum) { Add-Error "${name}: IoHwAbPhysicalMinimum must be less than IoHwAbPhysicalMaximum." }
             }
             'IoHwAbPwmSignal' {
                 $counts.Pwm++
@@ -172,9 +172,9 @@ if ($modules.Count -ne 1) {
                 $maximum = Read-UInt $values 'IoHwAbMaximumDutyPermille' $name 0 1000
                 [void](Read-UInt $values 'IoHwAbPeriodTicks' $name 1 ([uint32]::MaxValue))
                 [void](Read-Enum $values 'IoHwAbActivePolarity' $name @('IOHWAB_ACTIVE_HIGH','IOHWAB_ACTIVE_LOW'))
-                if ($null -ne $minimum -and $null -ne $maximum -and $minimum -gt $maximum) { Add-Error "$name: minimum PWM duty exceeds maximum duty." }
-                if ($null -ne $default -and $null -ne $minimum -and $null -ne $maximum -and ($default -lt $minimum -or $default -gt $maximum)) { Add-Error "$name: default PWM duty is outside the configured limits." }
-                if ($null -ne $safe -and $null -ne $minimum -and $null -ne $maximum -and ($safe -lt $minimum -or $safe -gt $maximum)) { Add-Error "$name: safe PWM duty is outside the configured limits." }
+                if ($null -ne $minimum -and $null -ne $maximum -and $minimum -gt $maximum) { Add-Error "${name}: minimum PWM duty exceeds maximum duty." }
+                if ($null -ne $default -and $null -ne $minimum -and $null -ne $maximum -and ($default -lt $minimum -or $default -gt $maximum)) { Add-Error "${name}: default PWM duty is outside the configured limits." }
+                if ($null -ne $safe -and $null -ne $minimum -and $null -ne $maximum -and ($safe -lt $minimum -or $safe -gt $maximum)) { Add-Error "${name}: safe PWM duty is outside the configured limits." }
             }
             'IoHwAbCaptureSignal' {
                 $counts.Capture++
