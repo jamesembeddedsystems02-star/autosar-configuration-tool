@@ -14,7 +14,10 @@ class Script
 {
     public void ScriptRun(EcucBswmdManager bswmdManager, EcucInstanceManager instanceManager)
     {
-        new AdaptiveStudioWindow().ShowDialog();
+        AdaptiveStudioWindow window;
+        try{window=new AdaptiveStudioWindow();}
+        catch(Exception ex){MessageBox.Show("The Adaptive project could not be read. Nothing was changed.\r\n\r\n"+ex.Message,"Adaptive AUTOSAR Studio",MessageBoxButtons.OK,MessageBoxIcon.Error);return;}
+        using(window)window.ShowDialog();
     }
 }
 
@@ -29,6 +32,7 @@ class AdaptiveStudioWindow : Form
     XmlDocument model=new XmlDocument();
     XmlDocument catalog=new XmlDocument();
     BindingList<ComponentRow> rows=new BindingList<ComponentRow>();
+    string savedState="";
     readonly List<ModuleItem> modules=new List<ModuleItem>();
     readonly ToolStripComboBox generator=new ToolStripComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=220};
 
@@ -43,7 +47,7 @@ class AdaptiveStudioWindow : Form
         SplitContainer main=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=330};SplitContainer right=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Horizontal,SplitterDistance=580};SplitContainer edit=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=760};
         TabControl tabs=new TabControl{Dock=DockStyle.Fill};TabPage comp=new TabPage("Adaptive Components");comp.Controls.Add(table);TabPage arch=new TabPage("Platform Architecture");arch.Controls.Add(Architecture());tabs.TabPages.Add(comp);tabs.TabPages.Add(arch);
         edit.Panel1.Controls.Add(tabs);edit.Panel2.Controls.Add(grid);right.Panel1.Controls.Add(edit);right.Panel2.Controls.Add(log);main.Panel1.Controls.Add(tree);main.Panel2.Controls.Add(right);Controls.Add(main);Controls.Add(tools);
-        tree.AfterSelect+=(s,e)=>{if(e.Node.Tag!=null)grid.SelectedObject=e.Node.Tag;};table.SelectionChanged+=(s,e)=>{if(table.CurrentRow!=null&&table.CurrentRow.DataBoundItem!=null)grid.SelectedObject=table.CurrentRow.DataBoundItem;};FormClosing+=(s,e)=>Save();LoadModel();
+        tree.AfterSelect+=(s,e)=>{if(e.Node.Tag!=null)grid.SelectedObject=e.Node.Tag;};table.SelectionChanged+=(s,e)=>{if(table.CurrentRow!=null&&table.CurrentRow.DataBoundItem!=null)grid.SelectedObject=table.CurrentRow.DataBoundItem;};FormClosing+=(s,e)=>{if(!ConfirmClose())e.Cancel=true;};LoadModel();
     }
 
     Control Architecture()
@@ -54,11 +58,12 @@ class AdaptiveStudioWindow : Form
 
     void LoadModel()
     {
-        try{catalog.Load(catalogPath);}catch(Exception ex){MessageBox.Show("Adaptive module catalog could not be loaded.\r\n"+ex.Message,"Catalog Error",MessageBoxButtons.OK,MessageBoxIcon.Error);}
-        try{model.Load(path);}catch{model.AppendChild(model.CreateXmlDeclaration("1.0","utf-8",null));XmlElement r=model.CreateElement("AdaptiveProject");r.SetAttribute("Name","AdaptiveVehiclePlatform");r.SetAttribute("AutosarRelease","R24-11");r.SetAttribute("Namespace","globalscalar::adaptive");r.SetAttribute("Target","Linux_x86_64");r.SetAttribute("Machine","VehicleHpc");model.AppendChild(r);}
+        catalog.Load(catalogPath);
+        if(File.Exists(path)){model.Load(path);if(model.DocumentElement.Name!="AdaptiveProject")throw new InvalidDataException(path+" is not an Adaptive project.");}
+        else{model.AppendChild(model.CreateXmlDeclaration("1.0","utf-8",null));XmlElement r=model.CreateElement("AdaptiveProject");r.SetAttribute("Name","AdaptiveVehiclePlatform");r.SetAttribute("AutosarRelease","R24-11");r.SetAttribute("Namespace","globalscalar::adaptive");r.SetAttribute("Target","Linux_x86_64");r.SetAttribute("Machine","VehicleHpc");model.AppendChild(r);}
         rows.Clear();foreach(XmlElement x in model.SelectNodes("/AdaptiveProject/Components/AdaptiveComponent"))rows.Add(new ComponentRow{Name=x.GetAttribute("Name"),Kind=x.GetAttribute("Kind"),Executable=x.GetAttribute("Executable"),Language=x.GetAttribute("Language"),ProvidedServices=x.GetAttribute("ProvidedServices"),RequiredServices=x.GetAttribute("RequiredServices")});
         if(rows.Count==0)rows.Add(new ComponentRow{Name="VehicleControlComponent",Kind="AdaptiveApplicationSwComponentType",Executable=First("/AdaptiveProject/Executable","Name","VehicleStateApp"),Language="C++17",ProvidedServices=First("/AdaptiveProject/ServiceInterface","Name","VehicleState")});
-        table.DataSource=rows;BuildTree();Write("Adaptive project loaded: "+path);
+        table.DataSource=rows;BuildTree();savedState=State();Write("Adaptive project loaded: "+path);
     }
 
     void BuildTree()
@@ -70,9 +75,25 @@ class AdaptiveStudioWindow : Form
 
     TreeNode XmlGroup(string title,string xpath,string attr){TreeNode n=N(title,null);foreach(XmlElement x in model.SelectNodes(xpath))n.Nodes.Add(N(A(x,attr,x.Name),new XmlItem{Element=x.Name,Name=A(x,attr,x.Name),Details=Attributes(x)}));return n;}
     static TreeNode N(string t,object o){return new TreeNode(t){Tag=o};}
-    void Save()
+    // Everything that Save writes, so that unsaved changes can be detected.
+    string State()
     {
-        try{XmlElement r=model.DocumentElement;XmlElement c=r.SelectSingleNode("Components") as XmlElement;if(c==null){c=model.CreateElement("Components");r.AppendChild(c);}c.RemoveAll();foreach(ComponentRow x in rows){XmlElement e=model.CreateElement("AdaptiveComponent");e.SetAttribute("Name",x.Name);e.SetAttribute("Kind",x.Kind);e.SetAttribute("Executable",x.Executable);e.SetAttribute("Language",x.Language);e.SetAttribute("ProvidedServices",x.ProvidedServices??"");e.SetAttribute("RequiredServices",x.RequiredServices??"");c.AppendChild(e);}Directory.CreateDirectory(Path.GetDirectoryName(path));model.Save(path);if(catalog.DocumentElement!=null)catalog.Save(catalogPath);Write("Saved Adaptive components, modules, submodules and configuration parameters.");}catch(Exception ex){MessageBox.Show(ex.Message,"Save Error");}
+        table.EndEdit();XmlElement r=model.DocumentElement;XmlElement c=r.SelectSingleNode("Components") as XmlElement;if(c==null){c=model.CreateElement("Components");r.AppendChild(c);}c.RemoveAll();
+        foreach(ComponentRow x in rows){XmlElement e=model.CreateElement("AdaptiveComponent");e.SetAttribute("Name",x.Name);e.SetAttribute("Kind",x.Kind);e.SetAttribute("Executable",x.Executable);e.SetAttribute("Language",x.Language);e.SetAttribute("ProvidedServices",x.ProvidedServices??"");e.SetAttribute("RequiredServices",x.RequiredServices??"");c.AppendChild(e);}
+        return model.OuterXml+catalog.OuterXml;
+    }
+    bool Save()
+    {
+        try{string state=State();Directory.CreateDirectory(Path.GetDirectoryName(path));WriteFile(model,path);WriteFile(catalog,catalogPath);savedState=state;Write("Saved Adaptive components, modules, submodules and configuration parameters.");return true;}
+        catch(Exception ex){MessageBox.Show(ex.Message,"Save Error",MessageBoxButtons.OK,MessageBoxIcon.Error);return false;}
+    }
+    // Writes to a second file first, so that a failed write cannot damage the project.
+    static void WriteFile(XmlDocument d,string target){string temp=target+".tmp";d.Save(temp);File.Copy(temp,target,true);File.Delete(temp);}
+    bool ConfirmClose()
+    {
+        if(State()==savedState)return true;
+        DialogResult answer=MessageBox.Show("The Adaptive project has unsaved changes. Save them now?","Adaptive AUTOSAR Studio",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Warning);
+        return answer==DialogResult.No||answer==DialogResult.Yes&&Save();
     }
     void AddComponent(){string n=Ask("Adaptive component name","NewAdaptiveComponent");if(n==null)return;rows.Add(new ComponentRow{Name=n,Kind="AdaptiveApplicationSwComponentType",Executable=First("/AdaptiveProject/Executable","Name","VehicleStateApp"),Language="C++17"});BuildTree();}
     void AddService(){string n=Ask("Service interface name","NewService");if(n==null)return;XmlElement x=model.CreateElement("ServiceInterface");x.SetAttribute("Name",n);x.SetAttribute("ServiceId",Next("/AdaptiveProject/ServiceInterface","ServiceId",0x1200));x.SetAttribute("MajorVersion","1");x.SetAttribute("MinorVersion","0");model.DocumentElement.AppendChild(x);BuildTree();}
@@ -81,7 +102,7 @@ class AdaptiveStudioWindow : Form
 
     void GenerateCpp()
     {
-        if(ValidateModel(false).Count!=0){MessageBox.Show("Correct validation errors before generation.","Adaptive C++ Generation",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;}Save();string project=A(model.DocumentElement,"Name","AdaptiveProject"),dir=Path.Combine(AppContext.BaseDirectory,"Generated","AdaptivePlatform",Safe(project),"cpp");Directory.CreateDirectory(dir);string mode=generator.SelectedItem==null?"Complete C++17 Adaptive App":generator.SelectedItem.ToString();
+        if(ValidateModel(false).Count!=0){MessageBox.Show("Correct validation errors before generation.","Adaptive C++ Generation",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;}if(!Save())return;string project=A(model.DocumentElement,"Name","AdaptiveProject"),dir=Path.Combine(AppContext.BaseDirectory,"Generated","AdaptivePlatform",Safe(project),"cpp");Directory.CreateDirectory(dir);string mode=generator.SelectedItem==null?"Complete C++17 Adaptive App":generator.SelectedItem.ToString();
         if(mode!="Manifests Only"){
             StringBuilder cfg=new StringBuilder("#pragma once\n// Generated Adaptive AUTOSAR configuration.\nnamespace adaptive_config {\n");foreach(XmlElement p in catalog.SelectNodes("//Parameter")){string n=Safe(((XmlElement)p.ParentNode.ParentNode).GetAttribute("Name")+"_"+((XmlElement)p.ParentNode).GetAttribute("Name")+"_"+p.GetAttribute("Name"));cfg.Append("inline constexpr const char* ").Append(n).Append(" = \"").Append(Cpp(p.GetAttribute("Value"))).Append("\";\n");}cfg.Append("}\n");File.WriteAllText(Path.Combine(dir,"AdaptiveConfig.hpp"),cfg.ToString(),new UTF8Encoding(false));
             if(mode=="Complete C++17 Adaptive App"||mode=="ara::com Skeleton Only")File.WriteAllText(Path.Combine(dir,"ServiceSkeleton.hpp"),ServiceHeader(model,true,false),new UTF8Encoding(false));

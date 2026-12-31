@@ -16,7 +16,7 @@ class Script
     else if(x.Name=="Field")
     {
      string[] parts={"GetterId","SetterId","NotifierId"};bool any=false;
-     foreach(string p in parts)if(!string.IsNullOrWhiteSpace(x.GetAttribute(p))){any=true;CheckId(at,p,x,ids,p=="NotifierId"?0x8000:0,p=="NotifierId"?0xFFFE:0x7FFF,errors);}
+     foreach(string id in parts)if(!string.IsNullOrWhiteSpace(x.GetAttribute(id))){any=true;CheckId(at,id,x,ids,id=="NotifierId"?0x8000:0,id=="NotifierId"?0xFFFE:0x7FFF,errors);}
      if(!any)errors.Add(at+" needs a getter, setter or notifier ID.");CheckType(at,"DataType",x,errors);
     }
     else errors.Add("Unsupported service element "+x.Name+".");
