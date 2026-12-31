@@ -42,7 +42,7 @@ class AdaptiveStudioWindow : Form
         BuildModules();
         ToolStrip tools=new ToolStrip{GripStyle=ToolStripGripStyle.Hidden};
         tools.Items.Add("Save",null,(s,e)=>Save());tools.Items.Add(new ToolStripSeparator());
-        tools.Items.Add("+ Adaptive Component",null,(s,e)=>AddComponent());tools.Items.Add("+ Service Interface",null,(s,e)=>AddService());tools.Items.Add("+ Executable",null,(s,e)=>AddExecutable());tools.Items.Add(new ToolStripSeparator());
+        tools.Items.Add("+ Adaptive Component",null,(s,e)=>AddComponent());tools.Items.Add("+ Service Interface",null,(s,e)=>AddService());tools.Items.Add("+ Method",null,(s,e)=>AddMember("Method"));tools.Items.Add("+ Event",null,(s,e)=>AddMember("Event"));tools.Items.Add("+ Field",null,(s,e)=>AddMember("Field"));tools.Items.Add("+ Service Instance",null,(s,e)=>AddInstance());tools.Items.Add("+ Executable",null,(s,e)=>AddExecutable());tools.Items.Add(new ToolStripSeparator());
         tools.Items.Add("Validate",null,(s,e)=>ValidateModel());tools.Items.Add(new ToolStripSeparator());tools.Items.Add(new ToolStripLabel("Code generation:"));generator.Items.AddRange(new object[]{"Complete C++17 Adaptive App","ara::com Skeleton Only","ara::com Proxy Only","Configuration Header Only","Manifests Only"});generator.SelectedIndex=0;tools.Items.Add(generator);tools.Items.Add("Generate C++",null,(s,e)=>GenerateCpp());
         SplitContainer main=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=330};SplitContainer right=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Horizontal,SplitterDistance=580};SplitContainer edit=new SplitContainer{Dock=DockStyle.Fill,SplitterDistance=760};
         TabControl tabs=new TabControl{Dock=DockStyle.Fill};TabPage comp=new TabPage("Adaptive Components");comp.Controls.Add(table);TabPage arch=new TabPage("Platform Architecture");arch.Controls.Add(Architecture());tabs.TabPages.Add(comp);tabs.TabPages.Add(arch);
@@ -68,12 +68,13 @@ class AdaptiveStudioWindow : Form
 
     void BuildTree()
     {
-        tree.BeginUpdate();tree.Nodes.Clear();TreeNode root=N(A(model.DocumentElement,"Name","Adaptive Project"),new ProjectInfo{ProjectName=A(model.DocumentElement,"Name","Adaptive Project"),AutosarRelease=A(model.DocumentElement,"AutosarRelease","R24-11"),Namespace=A(model.DocumentElement,"Namespace","globalscalar::adaptive"),Target=A(model.DocumentElement,"Target","Linux_x86_64"),Machine=A(model.DocumentElement,"Machine","VehicleHpc")});
+        tree.BeginUpdate();tree.Nodes.Clear();TreeNode root=N(A(model.DocumentElement,"Name","Adaptive Project"),new XmlAttributes(model.DocumentElement));
         TreeNode app=N("Application Design",null);TreeNode cs=N("Adaptive Software Components",null);foreach(ComponentRow c in rows)cs.Nodes.Add(N(c.Name,c));app.Nodes.Add(cs);app.Nodes.Add(XmlGroup("Service Interfaces","/AdaptiveProject/ServiceInterface","Name"));app.Nodes.Add(XmlGroup("Service Instances","/AdaptiveProject/ServiceInstance","Instance"));app.Nodes.Add(XmlGroup("Executables & Processes","/AdaptiveProject/Executable","Name"));root.Nodes.Add(app);
         TreeNode cfg=N("Adaptive Platform Modules & Parameters",null);foreach(XmlElement m in catalog.SelectNodes("/AdaptiveModuleCatalog/Module")){TreeNode mn=N(m.GetAttribute("Name"),new CatalogInfo(m));foreach(XmlElement sm in m.SelectNodes("SubModule")){TreeNode sn=N(sm.GetAttribute("Name"),new CatalogInfo(sm));foreach(XmlElement p in sm.SelectNodes("Parameter"))sn.Nodes.Add(N(p.GetAttribute("Name"),new CatalogParameter(p)));mn.Nodes.Add(sn);}cfg.Nodes.Add(mn);}root.Nodes.Add(cfg);tree.Nodes.Add(root);root.Expand();app.Expand();cfg.Expand();tree.EndUpdate();
     }
 
-    TreeNode XmlGroup(string title,string xpath,string attr){TreeNode n=N(title,null);foreach(XmlElement x in model.SelectNodes(xpath))n.Nodes.Add(N(A(x,attr,x.Name),new XmlItem{Element=x.Name,Name=A(x,attr,x.Name),Details=Attributes(x)}));return n;}
+    TreeNode XmlGroup(string title,string xpath,string attr){TreeNode n=N(title,null);foreach(XmlElement x in model.SelectNodes(xpath))n.Nodes.Add(XmlNodeOf(x,attr));return n;}
+    static TreeNode XmlNodeOf(XmlElement x,string attr){TreeNode n=N(A(x,attr,x.Name),new XmlAttributes(x));foreach(XmlNode c in x.ChildNodes){XmlElement e=c as XmlElement;if(e!=null)n.Nodes.Add(XmlNodeOf(e,"Name"));}return n;}
     static TreeNode N(string t,object o){return new TreeNode(t){Tag=o};}
     // Everything that Save writes, so that unsaved changes can be detected.
     string State()
@@ -97,6 +98,24 @@ class AdaptiveStudioWindow : Form
     }
     void AddComponent(){string n=Ask("Adaptive component name","NewAdaptiveComponent");if(n==null)return;rows.Add(new ComponentRow{Name=n,Kind="AdaptiveApplicationSwComponentType",Executable=First("/AdaptiveProject/Executable","Name","VehicleStateApp"),Language="C++17"});BuildTree();}
     void AddService(){string n=Ask("Service interface name","NewService");if(n==null)return;XmlElement x=model.CreateElement("ServiceInterface");x.SetAttribute("Name",n);x.SetAttribute("ServiceId",Next("/AdaptiveProject/ServiceInterface","ServiceId",0x1200));x.SetAttribute("MajorVersion","1");x.SetAttribute("MinorVersion","0");model.DocumentElement.AppendChild(x);BuildTree();}
+    // Adds to the service interface selected in the tree, or to the one that contains the selection.
+    void AddMember(string kind)
+    {
+        XmlElement service=null;for(TreeNode n=tree.SelectedNode;n!=null&&service==null;n=n.Parent){XmlAttributes a=n.Tag as XmlAttributes;if(a!=null&&a.Element.Name=="ServiceInterface")service=a.Element;}
+        if(service==null){MessageBox.Show("Select a service interface in the tree first.","Add "+kind);return;}
+        string name=Ask(kind+" name","New"+kind);if(name==null)return;XmlElement x=model.CreateElement(kind);x.SetAttribute("Name",name);
+        if(kind=="Method"){x.SetAttribute("MethodId",NextMemberId(service,1));x.SetAttribute("RequestType","uint8_t");x.SetAttribute("ResponseType","bool");}
+        else if(kind=="Event"){x.SetAttribute("EventId",NextMemberId(service,0x8001));x.SetAttribute("DataType","uint8_t");x.SetAttribute("EventGroupId","0x0001");x.SetAttribute("CycleMs","100");}
+        else{service.AppendChild(x);x.SetAttribute("GetterId",NextMemberId(service,1));x.SetAttribute("SetterId",NextMemberId(service,1));x.SetAttribute("NotifierId",NextMemberId(service,0x8001));x.SetAttribute("DataType","uint8_t");}
+        service.AppendChild(x);BuildTree();tree.SelectedNode=FindNode(tree.Nodes,x);
+    }
+    static TreeNode FindNode(TreeNodeCollection nodes,XmlElement x){foreach(TreeNode n in nodes){XmlAttributes a=n.Tag as XmlAttributes;if(a!=null&&a.Element==x)return n;TreeNode f=FindNode(n.Nodes,x);if(f!=null)return f;}return null;}
+    static string NextMemberId(XmlElement service,int start)
+    {
+        HashSet<int> used=new HashSet<int>();foreach(XmlAttribute a in service.SelectNodes("*/@MethodId|*/@EventId|*/@GetterId|*/@SetterId|*/@NotifierId")){int v;string t=a.Value.Trim();if(int.TryParse(t.StartsWith("0x",StringComparison.OrdinalIgnoreCase)?t.Substring(2):t,System.Globalization.NumberStyles.HexNumber,System.Globalization.CultureInfo.InvariantCulture,out v))used.Add(v);}
+        int id=start;while(used.Contains(id))id++;return "0x"+id.ToString("X4");
+    }
+    void AddInstance(){string n=Ask("Service instance name","NewServiceInstance");if(n==null)return;XmlElement x=model.CreateElement("ServiceInstance");x.SetAttribute("Interface",First("/AdaptiveProject/ServiceInterface","Name",""));x.SetAttribute("Instance",n);x.SetAttribute("InstanceId",Next("/AdaptiveProject/ServiceInstance","InstanceId",1));x.SetAttribute("Role","Provided");x.SetAttribute("UnicastAddress","127.0.0.1");x.SetAttribute("Port","30509");x.SetAttribute("Protocol","UDP");model.DocumentElement.AppendChild(x);BuildTree();}
     void AddExecutable(){string n=Ask("Executable name","NewExecutable");if(n==null)return;XmlElement x=model.CreateElement("Executable");x.SetAttribute("Name",n);x.SetAttribute("Binary",n.ToLowerInvariant());x.SetAttribute("Startup","Auto");x.SetAttribute("Restart","OnFailure");x.SetAttribute("TerminationTimeoutMs","5000");model.DocumentElement.AppendChild(x);BuildTree();}
     List<string> ValidateModel(bool show=true){List<string> e=new List<string>();if(rows.Count==0)e.Add("At least one Adaptive component is required.");if(model.SelectNodes("/AdaptiveProject/ServiceInterface").Count==0)e.Add("At least one service interface is required.");if(model.SelectNodes("/AdaptiveProject/Executable").Count==0)e.Add("At least one executable is required.");foreach(ComponentRow c in rows)if(model.SelectSingleNode("/AdaptiveProject/Executable[@Name='"+(c.Executable??"").Replace("'","")+"']")==null)e.Add(c.Name+" references unknown executable "+c.Executable);foreach(XmlElement p in catalog.SelectNodes("//Parameter")){string name=((XmlElement)p.ParentNode.ParentNode).GetAttribute("Name")+"/"+((XmlElement)p.ParentNode).GetAttribute("Name")+"/"+p.GetAttribute("Name"),v=p.GetAttribute("Value");if(p.GetAttribute("Required")=="true"&&string.IsNullOrWhiteSpace(v))e.Add(name+" is required.");long n,min,max;if((p.GetAttribute("Type")=="int"||p.GetAttribute("Type")=="int64")&&long.TryParse(v,out n)){if(long.TryParse(p.GetAttribute("Min"),out min)&&n<min)e.Add(name+" is below minimum "+min);if(long.TryParse(p.GetAttribute("Max"),out max)&&n>max)e.Add(name+" exceeds maximum "+max);}string allowed=p.GetAttribute("Allowed");if(!string.IsNullOrWhiteSpace(allowed)&&!allowed.Split('|').Contains(v))e.Add(name+" must be one of "+allowed);}string t=e.Count==0?"VALIDATION PASSED — components and "+catalog.SelectNodes("//Parameter").Count+" configuration parameters are valid.":"VALIDATION FAILED\r\n- "+string.Join("\r\n- ",e.ToArray());Write(t);if(show)MessageBox.Show(t,"Adaptive AUTOSAR Validation",MessageBoxButtons.OK,e.Count==0?MessageBoxIcon.Information:MessageBoxIcon.Error);return e;}
 
@@ -164,15 +183,33 @@ class AdaptiveStudioWindow : Form
     string First(string xp,string a,string f){XmlElement x=model.SelectSingleNode(xp) as XmlElement;return x==null?f:A(x,a,f);}
     string Next(string xp,string a,int start){HashSet<string>s=new HashSet<string>(model.SelectNodes(xp).Cast<XmlElement>().Select(x=>x.GetAttribute(a)),StringComparer.OrdinalIgnoreCase);for(int i=start;i<65535;i++){string q="0x"+i.ToString("X4");if(!s.Contains(q))return q;}return"0xFFFF";}
     static string A(XmlElement e,string a,string f){string v=e==null?"":e.GetAttribute(a);return string.IsNullOrWhiteSpace(v)?f:v;}
-    static string Attributes(XmlElement e){return string.Join("; ",e.Attributes.Cast<XmlAttribute>().Select(x=>x.Name+"="+x.Value).ToArray());}
     void Write(string s){log.AppendText("["+DateTime.Now.ToString("HH:mm:ss")+"] "+s+Environment.NewLine);}
     static string Ask(string title,string value){using(Form f=new Form{Text=title,Width=420,Height=145,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog}){TextBox t=new TextBox{Left=16,Top=18,Width=370,Text=value};Button ok=new Button{Left=200,Top=58,Width=88,Text="OK",DialogResult=DialogResult.OK};Button no=new Button{Left=298,Top=58,Width=88,Text="Cancel",DialogResult=DialogResult.Cancel};f.Controls.Add(t);f.Controls.Add(ok);f.Controls.Add(no);f.AcceptButton=ok;f.CancelButton=no;return f.ShowDialog()==DialogResult.OK&&!string.IsNullOrWhiteSpace(t.Text)?t.Text.Trim():null;}}
 }
 
-class ProjectInfo { [Category("Project")]public string ProjectName{get;set;} [Category("Project")]public string AutosarRelease{get;set;} [Category("Project")]public string Namespace{get;set;} [Category("Deployment")]public string Target{get;set;} [Category("Deployment")]public string Machine{get;set;} }
 class ComponentRow { public string Name{get;set;} public string Kind{get;set;} public string Executable{get;set;} public string Language{get;set;} public string ProvidedServices{get;set;} public string RequiredServices{get;set;} }
 class ModuleItem { [Category("Identity")]public string Category{get;set;} [Category("Identity")]public string Name{get;set;} [Category("API")]public string Api{get;set;} [Category("Configuration")]public bool Enabled{get;set;}=true; [Category("Configuration")]public string Implementation{get;set;}="Vendor SDK"; [Category("Documentation")]public string Description{get;set;} }
-class XmlItem { public string Element{get;set;} public string Name{get;set;} public string Details{get;set;} }
+// Shows the attributes of an XML element as editable properties.
+class XmlAttributes : CustomTypeDescriptor
+{
+    public readonly XmlElement Element;public XmlAttributes(XmlElement x){Element=x;}
+    public override PropertyDescriptorCollection GetProperties(){return new PropertyDescriptorCollection(Element.Attributes.Cast<XmlAttribute>().Select(a=>(PropertyDescriptor)new Item(a.Name,Element.Name)).ToArray());}
+    public override PropertyDescriptorCollection GetProperties(Attribute[] filter){return GetProperties();}
+    public override object GetPropertyOwner(PropertyDescriptor p){return this;}
+    class Item : PropertyDescriptor
+    {
+        readonly string category;public Item(string name,string category):base(name,null){this.category=category;}
+        public override string Category{get{return category;}}
+        public override Type ComponentType{get{return typeof(XmlAttributes);}}
+        public override Type PropertyType{get{return typeof(string);}}
+        public override bool IsReadOnly{get{return false;}}
+        public override bool CanResetValue(object o){return false;}
+        public override void ResetValue(object o){}
+        public override bool ShouldSerializeValue(object o){return false;}
+        public override object GetValue(object o){return((XmlAttributes)o).Element.GetAttribute(Name);}
+        public override void SetValue(object o,object v){((XmlAttributes)o).Element.SetAttribute(Name,(v as string)??"");}
+    }
+}
 class CatalogInfo
 {
     readonly XmlElement e;public CatalogInfo(XmlElement x){e=x;}

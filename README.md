@@ -18,7 +18,7 @@ Install the .NET 8 SDK, then run `Build-Source-Windows.cmd`. The C# source is in
 
 GitHub Actions builds the app on every push. To get the latest build, open the newest run on the Actions tab and download `Autosar-Configurator-V2.3.0-win-x86`.
 
-The executable stored in this repository is older than the source. It opens the Adaptive window through the script above; a rebuilt version also has an `Adaptive AUTOSAR` main-menu entry.
+The executable stored in this repository is older than the source. A rebuilt version also has an `Adaptive AUTOSAR` main-menu entry, which opens the same window as the script above.
 
 ## Folders
 

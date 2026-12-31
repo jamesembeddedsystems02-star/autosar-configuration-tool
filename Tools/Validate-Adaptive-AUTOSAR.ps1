@@ -27,4 +27,3 @@ Write-Host "Target:  $($xml.AdaptiveProject.Target)"
 Write-Host "Services: $($xml.SelectNodes('/AdaptiveProject/ServiceInterface').Count)"
 Write-Host "Adaptive modules: $($catalogXml.SelectNodes('/AdaptiveModuleCatalog/Module').Count)"
 Write-Host "Configuration parameters: $($catalogXml.SelectNodes('//Parameter').Count)"
-if (-not (Test-Path (Join-Path $Root 'Source\Autosar-Configurator\AdaptiveUi\AdaptiveMainForm.cs'))) { throw 'Compiled Adaptive window source is missing.' }

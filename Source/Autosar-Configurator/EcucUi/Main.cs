@@ -92,7 +92,7 @@ namespace AutosarConfigurator
             InitializeComponent();
             var adaptiveMenu = new ToolStripMenuItem("Adaptive AUTOSAR");
             adaptiveMenu.ToolTipText = "Open the dedicated Adaptive AUTOSAR configuration environment";
-            adaptiveMenu.Click += (_, _) => new AdaptiveUi.AdaptiveMainForm().Show(this);
+            adaptiveMenu.Click += (_, _) => RunScript(Path.Combine(DataDirectory("script"), "Adaptive", "Studio", "OpenAdaptiveAutosarStudio.cs"));
             menuStrip1.Items.Insert(1, adaptiveMenu);
             // Redirect console output to ConsoleRichTextBox
             Console.SetOut(new ConsoleRichTextBox(rtScript));
@@ -453,44 +453,50 @@ namespace AutosarConfigurator
         /// <param name="e">Mouse event.</param>
         private void MnScriptClickEventHandler(object? sender, MouseEventArgs e)
         {
-            if (sender is ToolStripMenuItem item)
+            if (sender is ToolStripMenuItem { Tag: string file })
             {
-                if (item.Tag is string file)
-                {
-                    // Scripts work on the files, so unsaved changes must reach the disk first.
-                    if (!ConfirmUnsavedChanges())
-                    {
-                        return;
-                    }
+                RunScript(file);
+            }
+        }
 
-                    var stateBefore = InstanceFileState();
-                    try
-                    {
-                        CSScript.CacheEnabled = false;
-                        Console.WriteLine($"Start to compile script {file}");
-                        dynamic script = CSScript.Evaluator.LoadFile(file);
-                        GC.Collect();
-                        script.ScriptRun(bswmdManager, instanceManager);
-                        Console.WriteLine($"Script {file} executed successfully");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Script {file} failed:");
-                        Console.WriteLine(ex);
-                        MessageBox.Show(
-                            $"{Path.GetFileNameWithoutExtension(file)} failed: {ex.Message}{Environment.NewLine}{Environment.NewLine}See the Console tab for details.",
-                            "Script error",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error);
-                    }
+        /// <summary>
+        /// Compile and run a configurator script.
+        /// </summary>
+        /// <param name="file">Path of the script.</param>
+        private void RunScript(string file)
+        {
+            // Scripts work on the files, so unsaved changes must reach the disk first.
+            if (!ConfirmUnsavedChanges())
+            {
+                return;
+            }
 
-                    if (InstanceFileState() != stateBefore)
-                    {
-                        // Otherwise the next Save would write the old content back.
-                        // The reload rebuilds this menu, so it must run after the click.
-                        BeginInvoke(new Action(RefreshAll));
-                    }
-                }
+            var stateBefore = InstanceFileState();
+            try
+            {
+                CSScript.CacheEnabled = false;
+                Console.WriteLine($"Start to compile script {file}");
+                dynamic script = CSScript.Evaluator.LoadFile(file);
+                GC.Collect();
+                script.ScriptRun(bswmdManager, instanceManager);
+                Console.WriteLine($"Script {file} executed successfully");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Script {file} failed:");
+                Console.WriteLine(ex);
+                MessageBox.Show(
+                    $"{Path.GetFileNameWithoutExtension(file)} failed: {ex.Message}{Environment.NewLine}{Environment.NewLine}See the Console tab for details.",
+                    "Script error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+
+            if (InstanceFileState() != stateBefore)
+            {
+                // Otherwise the next Save would write the old content back.
+                // The reload rebuilds this menu, so it must run after the click.
+                BeginInvoke(new Action(RefreshAll));
             }
         }
 
