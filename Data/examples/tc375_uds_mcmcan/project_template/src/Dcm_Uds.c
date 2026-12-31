@@ -17,11 +17,29 @@
 #define DCM_NRC_SUBFUNCTION_NOT_SUPPORTED_IN_ACTIVE_SESSION 0x7Eu
 #define DCM_NRC_SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION 0x7Fu
 
+/* Time for the positive response to 0x11 to leave the CAN buffer. */
+#define DCM_RESET_DELAY_MS 20u
+
 static uint8 g_session;
+static uint8 g_resetDelayMs;
 static boolean g_securityUnlocked;
 static uint16 g_s3TimerMs;
 static boolean g_seedIssued;
 static boolean g_suppressPositive;
+
+/* Every session change relocks security. Returning to the default session also
+   ends communication control and DTC setting changes (ISO 14229-1). */
+static void Dcm_EnterSession(uint8 session)
+{
+    g_session = session;
+    g_securityUnlocked = FALSE;
+    g_seedIssued = FALSE;
+    if (session == UDS_SESSION_DEFAULT)
+    {
+        Dcm_AppSetCommunicationEnabled(TRUE);
+        Dem_UdsSetDtcSetting(TRUE);
+    }
+}
 
 /* Services whose second byte is a sub-function with the suppressPosRspMsgIndicationBit. */
 static boolean Dcm_HasSubFunction(uint8 sid)
@@ -97,9 +115,7 @@ static void Dcm_Service10(const uint8 *req, uint16 len, boolean functional)
         return;
     }
 
-    g_session = sub;
-    g_securityUnlocked = FALSE;
-    g_seedIssued = FALSE;
+    Dcm_EnterSession(sub);
     g_s3TimerMs = UDS_DCM_S3_MS;
 
     p2StarUnits = (uint16)(UDS_DCM_P2STAR_MS / 10u);
@@ -129,6 +145,7 @@ static void Dcm_Service11(const uint8 *req, uint16 len, boolean functional)
     response[0] = 0x51u;
     response[1] = 0x01u;
     Dcm_Send(response, 2u);
+    g_resetDelayMs = DCM_RESET_DELAY_MS;
     Dcm_AppRequestReset();
 }
 
@@ -442,6 +459,7 @@ void Dcm_UdsInit(void)
     g_s3TimerMs = 0u;
     g_seedIssued = FALSE;
     g_suppressPositive = FALSE;
+    g_resetDelayMs = 0u;
     Dcm_AppInit();
     Dem_UdsInit();
 }
@@ -450,6 +468,7 @@ void Dcm_UdsRxIndication(const uint8 *payload, uint16 length, boolean functional
 {
     uint8 sid;
     if ((payload == NULL) || (length == 0u)) return;
+    if (Dcm_AppIsResetRequested()) return;
     sid = payload[0];
     g_suppressPositive = (Dcm_HasSubFunction(sid) && (length >= 2u) && ((payload[1] & 0x80u) != 0u)) ? TRUE : FALSE;
     if (g_session != UDS_SESSION_DEFAULT) g_s3TimerMs = UDS_DCM_S3_MS;
@@ -473,14 +492,26 @@ void Dcm_UdsRxIndication(const uint8 *payload, uint16 length, boolean functional
 
 void Dcm_UdsMainFunction1ms(void)
 {
+    if (Dcm_AppIsResetRequested())
+    {
+        if (g_resetDelayMs > 0u)
+        {
+            g_resetDelayMs--;
+        }
+        else
+        {
+            Dcm_AppPerformReset();
+            Dcm_UdsInit(); /* reached only on the host build */
+        }
+        return;
+    }
+
     if ((g_session != UDS_SESSION_DEFAULT) && (g_s3TimerMs > 0u))
     {
         g_s3TimerMs--;
         if (g_s3TimerMs == 0u)
         {
-            g_session = UDS_SESSION_DEFAULT;
-            g_securityUnlocked = FALSE;
-            g_seedIssued = FALSE;
+            Dcm_EnterSession(UDS_SESSION_DEFAULT);
         }
     }
 }

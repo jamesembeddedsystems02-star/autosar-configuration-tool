@@ -1,6 +1,9 @@
 #include "Dcm_App.h"
 #include "Uds_Cfg.h"
 #include <string.h>
+#if defined(UDS_TARGET_AURIX)
+#include "IfxScuRcu.h"
+#endif
 
 #define DCM_APP_NRC_RESPONSE_TOO_LONG    0x14u
 #define DCM_APP_NRC_REQUEST_OUT_OF_RANGE 0x31u
@@ -103,6 +106,13 @@ void Dcm_AppRequestReset(void)
 boolean Dcm_AppIsResetRequested(void)
 {
     return g_resetRequested;
+}
+
+void Dcm_AppPerformReset(void)
+{
+#if defined(UDS_TARGET_AURIX)
+    IfxScuRcu_performReset(IfxScuRcu_ResetType_system, 0u); /* does not return */
+#endif
 }
 
 void Dcm_AppSetCommunicationEnabled(boolean enabled)

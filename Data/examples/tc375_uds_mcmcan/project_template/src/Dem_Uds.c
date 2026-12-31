@@ -56,6 +56,31 @@ boolean Dem_UdsGetByIndex(uint16 index, Dem_UdsDtcType *entry)
     return TRUE;
 }
 
+Std_ReturnType Dem_UdsReportResult(uint32 dtc, boolean failed)
+{
+    uint16 i;
+    if (!g_dtcSettingEnabled) return E_NOT_OK;
+    for (i = 0u; i < (uint16)(sizeof(g_dtcs) / sizeof(g_dtcs[0])); ++i)
+    {
+        if (g_dtcs[i].dtc == dtc)
+        {
+            /* The test has completed: clear both testNotCompleted bits. */
+            g_dtcs[i].status = (uint8)(g_dtcs[i].status & 0xAFu);
+            if (failed)
+            {
+                /* testFailed, thisCycle, pending, confirmed, sinceLastClear */
+                g_dtcs[i].status = (uint8)(g_dtcs[i].status | 0x2Fu);
+            }
+            else
+            {
+                g_dtcs[i].status = (uint8)(g_dtcs[i].status & 0xFEu);
+            }
+            return E_OK;
+        }
+    }
+    return E_NOT_OK;
+}
+
 void Dem_UdsSetDtcSetting(boolean enabled)
 {
     g_dtcSettingEnabled = enabled;

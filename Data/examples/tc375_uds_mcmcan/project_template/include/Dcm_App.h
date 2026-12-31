@@ -13,6 +13,8 @@ Std_ReturnType Dcm_AppRoutineControl(uint8 subFunction, uint16 routineId,
                                      uint8 *responseData, uint16 *responseLength);
 void Dcm_AppRequestReset(void);
 boolean Dcm_AppIsResetRequested(void);
+void Dcm_AppPerformReset(void);
 void Dcm_AppSetCommunicationEnabled(boolean enabled);
+/* Check this before sending normal (non-diagnostic) messages; service 0x28 controls it. */
 boolean Dcm_AppIsCommunicationEnabled(void);
 #endif
