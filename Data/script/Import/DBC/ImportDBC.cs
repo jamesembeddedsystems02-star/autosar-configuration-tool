@@ -72,9 +72,9 @@ class Script
                 XmlElement canIfInit = EnsureContainer(canIfDoc, canIfModule, "CanIfInitCfg", "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg");
                 RemoveChildrenWithPrefix(canIfInit, token);
 
-                // Continue after the PDUs of earlier imports; the IDs must be unique.
-                int rxId = NextId(canIfInit, "/CanIfRxPduId");
-                int txId = NextId(canIfInit, "/CanIfTxPduId");
+                // PDU IDs must be unique and without gaps, also together with earlier imports.
+                HashSet<int> rxIds = UsedIds(canIfInit, "/CanIfRxPduId");
+                HashSet<int> txIds = UsedIds(canIfInit, "/CanIfTxPduId");
                 var report = new List<string>();
                 report.Add("Message,CanIdHex,Dlc,Transmitter,Direction,Signal,StartBit,Length,Endian,Signed,Factor,Offset,Unit,Receivers,Multiplexing,ComSignalType");
 
@@ -120,7 +120,7 @@ class Script
                         XmlElement tx = AddContainer(canIfDoc, canIfInit, pduName, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfTxPduCfg");
                         AddNumericalParam(canIfDoc, tx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfTxPduCfg/CanIfTxPduCanId", "ECUC-INTEGER-PARAM-DEF", msg.CanId.ToString(CultureInfo.InvariantCulture));
                         AddTextParam(canIfDoc, tx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfTxPduCfg/CanIfTxPduCanIdType", "ECUC-ENUMERATION-PARAM-DEF", extended ? (fd ? "EXTENDED_FD_CAN" : "EXTENDED_CAN") : (fd ? "STANDARD_FD_CAN" : "STANDARD_CAN"));
-                        AddNumericalParam(canIfDoc, tx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfTxPduCfg/CanIfTxPduId", "ECUC-INTEGER-PARAM-DEF", (txId++).ToString(CultureInfo.InvariantCulture));
+                        AddNumericalParam(canIfDoc, tx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfTxPduCfg/CanIfTxPduId", "ECUC-INTEGER-PARAM-DEF", NextFreeId(txIds).ToString(CultureInfo.InvariantCulture));
                         AddNumericalParam(canIfDoc, tx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfTxPduCfg/CanIfTxPduReadNotifyStatus", "ECUC-BOOLEAN-PARAM-DEF", "false");
                         AddNumericalParam(canIfDoc, tx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfTxPduCfg/CanIfTxPduTruncation", "ECUC-BOOLEAN-PARAM-DEF", "true");
                         AddTextParam(canIfDoc, tx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfTxPduCfg/CanIfTxPduType", "ECUC-ENUMERATION-PARAM-DEF", "STATIC");
@@ -133,7 +133,7 @@ class Script
                         AddTextParam(canIfDoc, rx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfRxPduCfg/CanIfRxPduCanIdType", "ECUC-ENUMERATION-PARAM-DEF", extended ? (fd ? "EXTENDED_FD_CAN" : "EXTENDED_CAN") : (fd ? "STANDARD_FD_CAN" : "STANDARD_CAN"));
                         AddNumericalParam(canIfDoc, rx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfRxPduCfg/CanIfRxPduDataLength", "ECUC-INTEGER-PARAM-DEF", msg.Dlc.ToString(CultureInfo.InvariantCulture));
                         AddNumericalParam(canIfDoc, rx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfRxPduCfg/CanIfRxPduDataLengthCheck", "ECUC-BOOLEAN-PARAM-DEF", "true");
-                        AddNumericalParam(canIfDoc, rx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfRxPduCfg/CanIfRxPduId", "ECUC-INTEGER-PARAM-DEF", (rxId++).ToString(CultureInfo.InvariantCulture));
+                        AddNumericalParam(canIfDoc, rx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfRxPduCfg/CanIfRxPduId", "ECUC-INTEGER-PARAM-DEF", NextFreeId(rxIds).ToString(CultureInfo.InvariantCulture));
                         AddNumericalParam(canIfDoc, rx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfRxPduCfg/CanIfRxPduReadData", "ECUC-BOOLEAN-PARAM-DEF", "false");
                         AddNumericalParam(canIfDoc, rx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfRxPduCfg/CanIfRxPduReadNotifyStatus", "ECUC-BOOLEAN-PARAM-DEF", "false");
                         AddReference(canIfDoc, rx, "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg/CanIfRxPduCfg/CanIfRxPduRef", "ECUC-REFERENCE-DEF", pduRef);
@@ -246,18 +246,26 @@ class Script
         return model;
     }
 
-    private static int NextId(XmlElement owner, string definitionSuffix)
+    private static int NextFreeId(HashSet<int> used)
     {
-        int next = 0, id;
+        int id = 0;
+        while (!used.Add(id)) id++;
+        return id;
+    }
+
+    private static HashSet<int> UsedIds(XmlElement owner, string definitionSuffix)
+    {
+        var used = new HashSet<int>();
+        int id;
         foreach (XmlNode v in owner.SelectNodes(".//*[local-name()='ECUC-NUMERICAL-PARAM-VALUE']"))
         {
             var e = (XmlElement)v;
             XmlElement definition = DirectChild(e, "DEFINITION-REF"), value = DirectChild(e, "VALUE");
             if (definition != null && value != null && definition.InnerText.Trim().EndsWith(definitionSuffix, StringComparison.Ordinal)
-                && int.TryParse(value.InnerText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out id) && id >= next)
-                next = id + 1;
+                && int.TryParse(value.InnerText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out id))
+                used.Add(id);
         }
-        return next;
+        return used;
     }
 
     private static string ToComType(DbcSignal sig)
