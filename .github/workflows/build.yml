@@ -30,8 +30,8 @@ jobs:
         run: call "%CD%\%APP_DIR%\Validate-Release.cmd"
 
       - name: Validate the Adaptive project
-        shell: powershell
-        run: .\Tools\Validate-Adaptive-AUTOSAR.ps1 -Root $PWD.Path
+        shell: cmd
+        run: call "%CD%\Validate-Adaptive-AUTOSAR.cmd" < nul
 
       - name: Check that the app starts
         shell: pwsh
