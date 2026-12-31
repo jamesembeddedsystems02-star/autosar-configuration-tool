@@ -72,10 +72,11 @@ class Script
                 XmlElement canIfInit = EnsureContainer(canIfDoc, canIfModule, "CanIfInitCfg", "/AUTOSAR/EcucDefs/CanIf/CanIfInitCfg");
                 RemoveChildrenWithPrefix(canIfInit, token);
 
-                int rxId = 0;
-                int txId = 0;
+                // Continue after the PDUs of earlier imports; the IDs must be unique.
+                int rxId = NextId(canIfInit, "/CanIfRxPduId");
+                int txId = NextId(canIfInit, "/CanIfTxPduId");
                 var report = new List<string>();
-                report.Add("Message,CanIdHex,Dlc,Transmitter,Direction,Signal,StartBit,Length,Endian,Signed,Factor,Offset,Unit,Receivers");
+                report.Add("Message,CanIdHex,Dlc,Transmitter,Direction,Signal,StartBit,Length,Endian,Signed,Factor,Offset,Unit,Receivers,Multiplexing,ComSignalType");
 
                 foreach (var msg in dbc.Messages)
                 {
@@ -101,7 +102,7 @@ class Script
                             AddNumericalParam(comDoc, cs, "/AUTOSAR/EcucDefs/Com/ComConfig/ComSignal/ComSignalLength", "ECUC-INTEGER-PARAM-DEF", ((sig.Length + 7) / 8).ToString(CultureInfo.InvariantCulture));
                         signalRefs.Add("/AutosarConfigurator/Com/ComConfig/" + sigName);
 
-                        report.Add(Csv(msg.Name) + "," + Csv("0x" + msg.CanId.ToString("X")) + "," + msg.Dlc + "," + Csv(msg.Transmitter) + "," + direction + "," + Csv(sig.Name) + "," + sig.StartBit + "," + sig.Length + "," + (sig.LittleEndian ? "Little" : "Big") + "," + sig.Signed + "," + sig.Factor.ToString(CultureInfo.InvariantCulture) + "," + sig.Offset.ToString(CultureInfo.InvariantCulture) + "," + Csv(sig.Unit) + "," + Csv(string.Join(";", sig.Receivers)));
+                        report.Add(Csv(msg.Name) + "," + Csv("0x" + msg.CanId.ToString("X")) + "," + msg.Dlc + "," + Csv(msg.Transmitter) + "," + direction + "," + Csv(sig.Name) + "," + sig.StartBit + "," + sig.Length + "," + (sig.LittleEndian ? "Little" : "Big") + "," + sig.Signed + "," + sig.Factor.ToString(CultureInfo.InvariantCulture) + "," + sig.Offset.ToString(CultureInfo.InvariantCulture) + "," + Csv(sig.Unit) + "," + Csv(string.Join(";", sig.Receivers)) + "," + sig.Multiplexing + "," + comType);
                     }
 
                     XmlElement ipdu = AddContainer(comDoc, comConfig, pduName, "/AUTOSAR/EcucDefs/Com/ComConfig/ComIPdu");
@@ -150,13 +151,21 @@ class Script
                 Console.WriteLine("DBC import completed: " + dbc.Messages.Count + " messages, " + signalCount + " signals.");
                 Console.WriteLine("Updated EcuC, Com and CanIf instance templates. Report: " + reportFile);
 
+                int multiplexed = dbc.Messages.Sum(m => m.Signals.Count(s => s.Multiplexing.StartsWith("m", StringComparison.Ordinal)));
+                string warnings = "";
+                if (multiplexed > 0)
+                    warnings += "\r\n\r\nWARNING: " + multiplexed + " multiplexed signal(s) were imported as normal Com signals that share the same bits. Read them only for the matching multiplexor value, and configure IpduM before sending them. See the Multiplexing column of the report.";
+                if (dbc.UnreadLines.Count > 0)
+                    warnings += "\r\n\r\nWARNING: these signal lines could not be read and were skipped:\r\n" + string.Join("\r\n", dbc.UnreadLines.Take(10));
+                if (warnings.Length > 0) Console.WriteLine(warnings.Trim());
+
                 string note = string.IsNullOrEmpty(localNode)
                     ? "No local ECU node was selected/found, so messages were imported as RECEIVE."
                     : "Local ECU node: " + localNode + ". Messages transmitted by that node were imported as SEND.";
                 MessageBox.Show(
                     "Imported " + dbc.Messages.Count + " message(s) and " + signalCount + " signal(s).\r\n\r\n" + note +
-                    "\r\n\r\nUpdated modules: EcuC, Com, CanIf.\r\nA CSV import report was written to Data\\imports.\r\n\r\nUse Reload to refresh the configurator. Hardware-object/buffer references in CanIf must be completed for your ECU/MCAL.",
-                    "DBC Import", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "\r\n\r\nUpdated modules: EcuC, Com, CanIf.\r\nA CSV import report was written to Data\\imports.\r\n\r\nUse Reload to refresh the configurator. Hardware-object/buffer references in CanIf must be completed for your ECU/MCAL." + warnings,
+                    "DBC Import", MessageBoxButtons.OK, warnings.Length > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
@@ -171,10 +180,21 @@ class Script
         var model = new DbcModel();
         DbcMessage current = null;
         var rxBo = new Regex(@"^\s*BO_\s+(\d+)\s+([^\s:]+)\s*:\s*(\d+)\s+([^\s]+)", RegexOptions.Compiled);
-        var rxSg = new Regex(@"^\s*SG_\s+([^\s:]+)(?:\s+(?:M|m\d+))?\s*:\s*(\d+)\|(\d+)@([01])([+-])\s*\(([-+0-9.eE]+),\s*([-+0-9.eE]+)\)\s*\[([-+0-9.eE]+)\|([-+0-9.eE]+)\]\s*""([^""]*)""\s*(.*)$", RegexOptions.Compiled);
+        var rxSg = new Regex(@"^\s*SG_\s+([^\s:]+)(?:\s+(M|m\d+M?))?\s*:\s*(\d+)\|(\d+)@([01])([+-])\s*\(([-+0-9.eE]+),\s*([-+0-9.eE]+)\)\s*\[([-+0-9.eE]+)\|([-+0-9.eE]+)\]\s*""([^""]*)""\s*(.*)$", RegexOptions.Compiled);
+        var rxFloat = new Regex(@"^\s*SIG_VALTYPE_\s+(\d+)\s+([^\s:]+)\s*:?\s*([12])\s*;", RegexOptions.Compiled);
+        int lineNumber = 0;
         foreach (string raw in File.ReadLines(path))
         {
+            lineNumber++;
             string line = raw.TrimEnd();
+            Match mf = rxFloat.Match(line);
+            if (mf.Success)
+            {
+                ulong id = ulong.Parse(mf.Groups[1].Value, CultureInfo.InvariantCulture);
+                foreach (var s in model.Messages.Where(m => m.RawId == id).SelectMany(m => m.Signals).Where(s => s.Name == mf.Groups[2].Value))
+                    s.FloatBits = mf.Groups[3].Value == "1" ? 32 : 64;
+                continue;
+            }
             if (line.TrimStart().StartsWith("BU_:", StringComparison.Ordinal))
             {
                 string rest = line.Substring(line.IndexOf(':') + 1);
@@ -185,6 +205,8 @@ class Script
             Match mb = rxBo.Match(line);
             if (mb.Success)
             {
+                // Vector tools collect signals without a message here; it is never sent.
+                if (mb.Groups[2].Value == "VECTOR__INDEPENDENT_SIG_MSG") { current = null; continue; }
                 ulong rawId = ulong.Parse(mb.Groups[1].Value, CultureInfo.InvariantCulture);
                 bool ext = (rawId & 0x80000000UL) != 0 || rawId > 0x7FFUL;
                 uint canId = (uint)(rawId & 0x1FFFFFFFUL);
@@ -205,24 +227,43 @@ class Script
             {
                 var sig = new DbcSignal();
                 sig.Name = ms.Groups[1].Value;
-                sig.StartBit = int.Parse(ms.Groups[2].Value, CultureInfo.InvariantCulture);
-                sig.Length = int.Parse(ms.Groups[3].Value, CultureInfo.InvariantCulture);
-                sig.LittleEndian = ms.Groups[4].Value == "1";
-                sig.Signed = ms.Groups[5].Value == "-";
-                double.TryParse(ms.Groups[6].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out sig.Factor);
-                double.TryParse(ms.Groups[7].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out sig.Offset);
-                sig.Unit = ms.Groups[10].Value;
-                string receivers = ms.Groups[11].Value.Trim();
+                sig.Multiplexing = ms.Groups[2].Value;
+                sig.StartBit = int.Parse(ms.Groups[3].Value, CultureInfo.InvariantCulture);
+                sig.Length = int.Parse(ms.Groups[4].Value, CultureInfo.InvariantCulture);
+                sig.LittleEndian = ms.Groups[5].Value == "1";
+                sig.Signed = ms.Groups[6].Value == "-";
+                double.TryParse(ms.Groups[7].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out sig.Factor);
+                double.TryParse(ms.Groups[8].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out sig.Offset);
+                sig.Unit = ms.Groups[11].Value;
+                string receivers = ms.Groups[12].Value.Trim();
                 if (!string.IsNullOrEmpty(receivers))
                     sig.Receivers.AddRange(receivers.Split(new[] { ',', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries));
                 current.Signals.Add(sig);
             }
+            else if (line.TrimStart().StartsWith("SG_ ", StringComparison.Ordinal))
+                model.UnreadLines.Add("line " + lineNumber + ": " + line.Trim());
         }
         return model;
     }
 
+    private static int NextId(XmlElement owner, string definitionSuffix)
+    {
+        int next = 0, id;
+        foreach (XmlNode v in owner.SelectNodes(".//*[local-name()='ECUC-NUMERICAL-PARAM-VALUE']"))
+        {
+            var e = (XmlElement)v;
+            XmlElement definition = DirectChild(e, "DEFINITION-REF"), value = DirectChild(e, "VALUE");
+            if (definition != null && value != null && definition.InnerText.Trim().EndsWith(definitionSuffix, StringComparison.Ordinal)
+                && int.TryParse(value.InnerText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out id) && id >= next)
+                next = id + 1;
+        }
+        return next;
+    }
+
     private static string ToComType(DbcSignal sig)
     {
+        if (sig.FloatBits == 32 && sig.Length == 32) return "FLOAT32";
+        if (sig.FloatBits == 64 && sig.Length == 64) return "FLOAT64";
         if (sig.Length == 1 && !sig.Signed) return "BOOLEAN";
         if (sig.Length <= 8) return sig.Signed ? "SINT8" : "UINT8";
         if (sig.Length <= 16) return sig.Signed ? "SINT16" : "UINT16";
@@ -366,6 +407,7 @@ class Script
     {
         public readonly List<string> Nodes = new List<string>();
         public readonly List<DbcMessage> Messages = new List<DbcMessage>();
+        public readonly List<string> UnreadLines = new List<string>();
     }
 
     private sealed class DbcMessage
@@ -389,6 +431,8 @@ class Script
         public double Factor = 1.0;
         public double Offset = 0.0;
         public string Unit = "";
+        public string Multiplexing = "";
+        public int FloatBits;
         public readonly List<string> Receivers = new List<string>();
     }
 
