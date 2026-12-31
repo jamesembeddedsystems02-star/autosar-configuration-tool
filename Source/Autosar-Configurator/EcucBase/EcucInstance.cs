@@ -311,6 +311,20 @@ namespace Ecuc.EcucBase.EInstance
         public List<string> Comment { get; set; }
     }
 
+    /// <summary>
+    /// Rules for the AUTOSAR SHORT-NAME of an element.
+    /// </summary>
+    public static class EcucShortName
+    {
+        public static void Check(string name)
+        {
+            if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[a-zA-Z][a-zA-Z0-9_]{0,127}\z"))
+            {
+                throw new Exception($"'{name}' is not a valid SHORT-NAME. Use 1 to 128 letters, digits or underscores, starting with a letter.");
+            }
+        }
+    }
+
     public class EcucInstanceManager
     {
         private readonly List<Asr> Autosars = new();
@@ -739,6 +753,7 @@ namespace Ecuc.EcucBase.EInstance
                 {
                     if (ShortName != value)
                     {
+                        EcucShortName.Check(value);
                         // cache old autosar path
                         var asrPathOld = AsrPath;
                         var parts = asrPathOld.Split('/');
@@ -827,6 +842,7 @@ namespace Ecuc.EcucBase.EInstance
 
         public EcucInstanceContainer AddContainer(string path, string shortName)
         {
+            EcucShortName.Check(shortName);
             var model = new ECUCCONTAINERVALUE
             {
                 DEFINITIONREF = new ECUCCONTAINERVALUE.DEFINITIONREFLocalType
@@ -1136,6 +1152,7 @@ namespace Ecuc.EcucBase.EInstance
                 {
                     if (ShortName != value)
                     {
+                        EcucShortName.Check(value);
                         // cache old autosar path
                         var asrPathOld = AsrPath;
                         var parts = asrPathOld.Split('/');
@@ -1256,6 +1273,7 @@ namespace Ecuc.EcucBase.EInstance
 
         public EcucInstanceContainer AddContainer(string path, string shortName)
         {
+            EcucShortName.Check(shortName);
             var model = new ECUCCONTAINERVALUE
             {
                 DEFINITIONREF = new ECUCCONTAINERVALUE.DEFINITIONREFLocalType

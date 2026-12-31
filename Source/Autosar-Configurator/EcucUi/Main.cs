@@ -370,6 +370,8 @@ namespace AutosarConfigurator
         /// <param name="e">Not used</param>
         private void MnSave_Click(object sender, EventArgs e)
         {
+            // Commit the field being edited; a menu click does not move the focus.
+            Validate();
             if (instanceManager != null)
             {
                 instanceManager.Save();

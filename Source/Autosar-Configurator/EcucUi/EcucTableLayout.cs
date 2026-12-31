@@ -295,7 +295,19 @@ namespace Ecuc.EcucUi
                 Enabled = true,
             };
             tb.Width = data.Value.Length * 8 + 20 > Width / 2 ? data.Value.Length * 8 + 20 : Width / 2;
-            tb.DataBindings.Add(new Binding("Text", data, "Value", false, DataSourceUpdateMode.OnPropertyChanged));
+            // Rename once when the edit is finished, not on every key press.
+            var binding = new Binding("Text", data, "Value", true, DataSourceUpdateMode.OnValidation);
+            binding.BindingComplete += (_, e) =>
+            {
+                if (e.BindingCompleteState == BindingCompleteState.Exception
+                    && e.BindingCompleteContext == BindingCompleteContext.DataSourceUpdate)
+                {
+                    e.Cancel = false;
+                    MessageBox.Show(e.ErrorText, "ShortName", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    binding.ReadValue();
+                }
+            };
+            tb.DataBindings.Add(binding);
             Controls.Add(tb);
         }
 
