@@ -82,18 +82,72 @@ class Script
         var stub=new StringBuilder();stub.AppendLine("/* Simulation/link stubs for generated RTE contracts. Do not compile with a real AUTOSAR RTE. */");stub.AppendLine("#include \""+id+"_Rte.h\"");foreach(string proto in api){string signature=proto;stub.AppendLine(signature+"\n{");if(signature.Contains("Rte_Read_")){string ptr=LastArgName(signature);if(!string.IsNullOrWhiteSpace(ptr))stub.AppendLine("    if ("+ptr+" != 0) { *"+ptr+" = 0; }");}stub.AppendLine("    return E_OK;\n}");}File.WriteAllText(Path.Combine(sim,id+"_Rte_Stub.c"),stub.ToString(),new UTF8Encoding(false));
     }
 
+    private sealed class TaskCall { public string Symbol=""; public long PeriodUs; }
+
     private static void WriteTaskDispatch(XmlDocument m,string inc,string src)
     {
-        var tasks=new Dictionary<string,List<string>>(StringComparer.OrdinalIgnoreCase);
+        var tasks=new Dictionary<string,List<TaskCall>>(StringComparer.OrdinalIgnoreCase);
+        var initCalls=new List<string>(); var other=new List<string>(); var swcHeaders=new List<string>();
         foreach(XmlElement map in m.SelectNodes("/ApplicationProject/Mappings/Mapping"))
         {
-            string swc=map.GetAttribute("SwcType"),task=map.GetAttribute("OsTask");if(string.IsNullOrWhiteSpace(task)||string.IsNullOrWhiteSpace(swc))continue;
-            List<string> list;if(!tasks.TryGetValue(task,out list)){list=new List<string>();tasks[task]=list;}
-            foreach(XmlElement ev in m.SelectNodes("/ApplicationProject/Events/Event[@Swc='"+X(swc)+"' and (@Type='Timing' or @Type='Background') ]")){string run=ev.GetAttribute("Runnable");XmlElement r=m.SelectSingleNode("/ApplicationProject/Runnables/Runnable[@Swc='"+X(swc)+"' and @Name='"+X(run)+"']") as XmlElement;if(r!=null){string call=Id(Symbol(r));if(!list.Contains(call,StringComparer.OrdinalIgnoreCase))list.Add(call);}}
+            string swc=map.GetAttribute("SwcType"),task=map.GetAttribute("OsTask");if(string.IsNullOrWhiteSpace(swc))continue;
+            if(!swcHeaders.Contains(Id(swc),StringComparer.OrdinalIgnoreCase))swcHeaders.Add(Id(swc));
+            List<TaskCall> calls=null;
+            if(!string.IsNullOrWhiteSpace(task)&&!tasks.TryGetValue(task,out calls)){calls=new List<TaskCall>();tasks[task]=calls;}
+            foreach(XmlElement ev in m.SelectNodes("/ApplicationProject/Events/Event[@Swc='"+X(swc)+"']"))
+            {
+                string run=ev.GetAttribute("Runnable"),type=ev.GetAttribute("Type");
+                XmlElement r=m.SelectSingleNode("/ApplicationProject/Runnables/Runnable[@Swc='"+X(swc)+"' and @Name='"+X(run)+"']") as XmlElement;if(r==null)continue;
+                string symbol=Id(Symbol(r));
+                if(type=="Init"){if(!initCalls.Contains(symbol))initCalls.Add(symbol);}
+                else if(type=="Timing"||type=="Background")
+                {
+                    if(calls==null)continue;
+                    long period=type=="Timing"?PeriodUs(ev,swc,run):0;
+                    if(!calls.Any(x=>x.Symbol==symbol&&x.PeriodUs==period))calls.Add(new TaskCall{Symbol=symbol,PeriodUs=period});
+                }
+                else if(!other.Contains(symbol+" ("+type+")"))other.Add(symbol+" ("+type+")");
+            }
         }
-        var h=new StringBuilder();h.AppendLine("#ifndef APPLICATION_TASK_DISPATCH_H\n#define APPLICATION_TASK_DISPATCH_H");foreach(var kv in tasks)h.AppendLine("void AppTask_"+Id(kv.Key)+"(void);");h.AppendLine("#endif");File.WriteAllText(Path.Combine(inc,"Application_TaskDispatch.h"),h.ToString(),new UTF8Encoding(false));
-        var c=new StringBuilder();c.AppendLine("/* OS task-to-runnable integration skeleton generated from application mappings. */\n#include \"Application_TaskDispatch.h\"");var swcHeaders=new HashSet<string>(StringComparer.OrdinalIgnoreCase);foreach(XmlElement x in m.SelectNodes("/ApplicationProject/Mappings/Mapping"))if(!string.IsNullOrWhiteSpace(x.GetAttribute("SwcType")))swcHeaders.Add(Id(x.GetAttribute("SwcType")));foreach(string s in swcHeaders)c.AppendLine("#include \""+s+".h\"");foreach(var kv in tasks){c.AppendLine("\nvoid AppTask_"+Id(kv.Key)+"(void)\n{");if(kv.Value.Count==0)c.AppendLine("    /* No timing/background runnable mapped. */");foreach(string run in kv.Value)c.AppendLine("    "+run+"();");c.AppendLine("}");}File.WriteAllText(Path.Combine(src,"Application_TaskDispatch.c"),c.ToString(),new UTF8Encoding(false));
+
+        var h=new StringBuilder();h.AppendLine("#ifndef APPLICATION_TASK_DISPATCH_H\n#define APPLICATION_TASK_DISPATCH_H\n\n/* Call once at startup, before the tasks run. */\nvoid App_InitRunnables(void);");
+        var c=new StringBuilder();c.AppendLine("/* OS task-to-runnable integration skeleton generated from application mappings. */\n#include \"Application_TaskDispatch.h\"\n#include \"Rte_Type.h\"");
+        foreach(string s in swcHeaders)c.AppendLine("#include \""+s+".h\"");
+        if(other.Count>0)c.AppendLine("\n/* Activated by the RTE, not dispatched here: "+string.Join(", ",other.ToArray())+" */");
+        c.AppendLine("\nvoid App_InitRunnables(void)\n{");foreach(string s in initCalls)c.AppendLine("    "+s+"();");c.AppendLine("}");
+        foreach(var kv in tasks)
+        {
+            string task=Id(kv.Key);long baseUs=0,cycle=1;
+            foreach(var call in kv.Value)baseUs=Gcd(baseUs,call.PeriodUs);
+            foreach(var call in kv.Value)if(call.PeriodUs>0){long n=call.PeriodUs/baseUs;cycle=cycle/Gcd(cycle,n)*n;if(cycle>uint.MaxValue)throw new InvalidDataException("The runnable periods in task "+kv.Key+" have no usable common cycle.");}
+            h.AppendLine();
+            if(baseUs>0){h.AppendLine("/* Activate this task with exactly this period. */");h.AppendLine("#define APPTASK_"+Macro(kv.Key)+"_PERIOD_US "+baseUs.ToString(CultureInfo.InvariantCulture)+"UL");}
+            h.AppendLine("void AppTask_"+task+"(void);");
+            c.AppendLine("\nvoid AppTask_"+task+"(void)\n{");
+            if(kv.Value.Count==0)c.AppendLine("    /* No timing/background runnable mapped. */");
+            if(cycle>1)c.AppendLine("    static uint32 activation = 0U;\n");
+            foreach(var call in kv.Value)
+            {
+                long n=call.PeriodUs>0?call.PeriodUs/baseUs:1;
+                if(n==1)c.AppendLine("    "+call.Symbol+"();");
+                else c.AppendLine("    if ((activation % "+n+"U) == 0U) /* every "+(call.PeriodUs/1000.0).ToString("0.###",CultureInfo.InvariantCulture)+" ms */\n    {\n        "+call.Symbol+"();\n    }");
+            }
+            if(cycle>1)c.AppendLine("\n    activation = (activation + 1U) % "+cycle+"U;");
+            c.AppendLine("}");
+        }
+        h.AppendLine("\n#endif");
+        File.WriteAllText(Path.Combine(inc,"Application_TaskDispatch.h"),h.ToString(),new UTF8Encoding(false));
+        File.WriteAllText(Path.Combine(src,"Application_TaskDispatch.c"),c.ToString(),new UTF8Encoding(false));
     }
+
+    private static long PeriodUs(XmlElement ev,string swc,string run)
+    {
+        double ms;long us=0;
+        if(double.TryParse(ev.GetAttribute("PeriodMs"),NumberStyles.Float,CultureInfo.InvariantCulture,out ms)&&ms>0&&ms<=86400000)us=(long)Math.Round(ms*1000.0);
+        if(us<=0)throw new InvalidDataException("Timing event of "+swc+"/"+run+" needs a valid PeriodMs.");
+        return us;
+    }
+    private static long Gcd(long a,long b){while(b!=0){long t=a%b;a=b;b=t;}return a;}
 
     private static void WriteMapping(XmlDocument m,string inc,string rep)
     {
