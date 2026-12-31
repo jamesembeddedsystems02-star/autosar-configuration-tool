@@ -4,6 +4,9 @@
 #include "Uds_Cfg.h"
 #include <string.h>
 
+#define CANTP_FS_CTS      0u
+#define CANTP_FS_OVERFLOW 2u
+
 typedef enum
 {
     CANTP_RX_IDLE = 0,
@@ -22,7 +25,6 @@ static uint16 g_rxExpectedLength;
 static uint16 g_rxLength;
 static uint8 g_rxNextSequence;
 static uint8 g_rxBlockCounter;
-static boolean g_rxFunctional;
 static uint16 g_rxTimeoutMs;
 static CanTp_RxStateType g_rxState;
 
@@ -53,11 +55,11 @@ static void CanTp_FillPadding(uint8 *frame)
     }
 }
 
-static void CanTp_SendFlowControl(void)
+static void CanTp_SendFlowControl(uint8 flowStatus)
 {
     uint8 frame[8];
     CanTp_FillPadding(frame);
-    frame[0] = 0x30u; /* CTS */
+    frame[0] = (uint8)(0x30u | flowStatus);
     frame[1] = UDS_CANTP_BLOCK_SIZE;
     frame[2] = UDS_CANTP_STMIN_MS;
     (void)CanIf_UdsTransmit(UDS_CAN_RESPONSE_ID, frame, UDS_CAN_DLC);
@@ -90,7 +92,6 @@ void CanTp_UdsInit(void)
     g_txBlockCounter = 0u;
     g_txStMinMs = UDS_CANTP_STMIN_MS;
     g_txDelayMs = 0u;
-    g_rxFunctional = FALSE;
 }
 
 static void CanTp_HandleSingleFrame(uint32 canId, const uint8 *data, uint8 length)
@@ -108,26 +109,33 @@ static void CanTp_HandleFirstFrame(uint32 canId, const uint8 *data, uint8 length
 {
     uint16 total;
     uint16 initial;
-    if (length < 8u)
+    /* Functional addressing allows Single Frames only (ISO 15765-2). */
+    if ((length < 8u) || (canId == UDS_CAN_FUNCTIONAL_REQUEST_ID))
     {
         return;
     }
     total = (uint16)(((uint16)(data[0] & 0x0Fu) << 8u) | data[1]);
-    if ((total <= 7u) || (total > UDS_MAX_PAYLOAD))
+    if (total <= 7u)
     {
         return;
     }
+    /* A new First Frame ends any reception in progress (ISO 15765-2). */
+    CanTp_AbortRx();
+    if (total > UDS_MAX_PAYLOAD)
+    {
+        CanTp_SendFlowControl(CANTP_FS_OVERFLOW);
+        return;
+    }
 
-    initial = (total < 6u) ? total : 6u;
+    initial = 6u;
     (void)memcpy(g_rxBuffer, &data[2], initial);
     g_rxExpectedLength = total;
     g_rxLength = initial;
     g_rxNextSequence = 1u;
     g_rxBlockCounter = 0u;
-    g_rxFunctional = (canId == UDS_CAN_FUNCTIONAL_REQUEST_ID) ? TRUE : FALSE;
     g_rxTimeoutMs = UDS_CANTP_N_CR_MS;
     g_rxState = CANTP_RX_WAIT_CF;
-    CanTp_SendFlowControl();
+    CanTp_SendFlowControl(CANTP_FS_CTS);
 }
 
 static void CanTp_HandleConsecutiveFrame(const uint8 *data, uint8 length)
@@ -164,14 +172,13 @@ static void CanTp_HandleConsecutiveFrame(const uint8 *data, uint8 length)
     if (g_rxLength >= g_rxExpectedLength)
     {
         uint16 finalLength = g_rxExpectedLength;
-        boolean functional = g_rxFunctional;
         CanTp_AbortRx();
-        PduR_UdsRxIndication(g_rxBuffer, finalLength, functional);
+        PduR_UdsRxIndication(g_rxBuffer, finalLength, FALSE);
     }
     else if ((UDS_CANTP_BLOCK_SIZE != 0u) && (g_rxBlockCounter >= UDS_CANTP_BLOCK_SIZE))
     {
         g_rxBlockCounter = 0u;
-        CanTp_SendFlowControl();
+        CanTp_SendFlowControl(CANTP_FS_CTS);
     }
 }
 
