@@ -27,7 +27,7 @@ jobs:
 
       - name: Validate the built package
         shell: cmd
-        run: call "%APP_DIR%\Validate-Release.cmd"
+        run: call "%CD%\%APP_DIR%\Validate-Release.cmd"
 
       - name: Validate the Adaptive project
         shell: powershell
