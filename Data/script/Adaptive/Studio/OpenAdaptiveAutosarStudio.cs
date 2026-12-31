@@ -84,14 +84,42 @@ class AdaptiveStudioWindow : Form
         if(ValidateModel(false).Count!=0){MessageBox.Show("Correct validation errors before generation.","Adaptive C++ Generation",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;}Save();string project=A(model.DocumentElement,"Name","AdaptiveProject"),dir=Path.Combine(AppContext.BaseDirectory,"Generated","AdaptivePlatform",Safe(project),"cpp");Directory.CreateDirectory(dir);string mode=generator.SelectedItem==null?"Complete C++17 Adaptive App":generator.SelectedItem.ToString();
         if(mode!="Manifests Only"){
             StringBuilder cfg=new StringBuilder("#pragma once\n// Generated Adaptive AUTOSAR configuration.\nnamespace adaptive_config {\n");foreach(XmlElement p in catalog.SelectNodes("//Parameter")){string n=Safe(((XmlElement)p.ParentNode.ParentNode).GetAttribute("Name")+"_"+((XmlElement)p.ParentNode).GetAttribute("Name")+"_"+p.GetAttribute("Name"));cfg.Append("inline constexpr const char* ").Append(n).Append(" = \"").Append(Cpp(p.GetAttribute("Value"))).Append("\";\n");}cfg.Append("}\n");File.WriteAllText(Path.Combine(dir,"AdaptiveConfig.hpp"),cfg.ToString(),new UTF8Encoding(false));
-            if(mode=="Complete C++17 Adaptive App"||mode=="ara::com Skeleton Only")File.WriteAllText(Path.Combine(dir,"ServiceSkeleton.hpp"),SkeletonCode(),new UTF8Encoding(false));
-            if(mode=="Complete C++17 Adaptive App"||mode=="ara::com Proxy Only")File.WriteAllText(Path.Combine(dir,"ServiceProxy.hpp"),ProxyCode(),new UTF8Encoding(false));
+            if(mode=="Complete C++17 Adaptive App"||mode=="ara::com Skeleton Only")File.WriteAllText(Path.Combine(dir,"ServiceSkeleton.hpp"),ServiceHeader(model,true,false),new UTF8Encoding(false));
+            if(mode=="Complete C++17 Adaptive App"||mode=="ara::com Proxy Only")File.WriteAllText(Path.Combine(dir,"ServiceProxy.hpp"),ServiceHeader(model,false,true),new UTF8Encoding(false));
             if(mode=="Complete C++17 Adaptive App")File.WriteAllText(Path.Combine(dir,"main.cpp"),MainCode(),new UTF8Encoding(false));
         }
         string md=Path.Combine(dir,"manifests");Directory.CreateDirectory(md);File.WriteAllText(Path.Combine(md,"adaptive_configuration.xml"),catalog.OuterXml,new UTF8Encoding(false));File.WriteAllText(Path.Combine(md,"adaptive_project.xml"),model.OuterXml,new UTF8Encoding(false));string target=mode=="Complete C++17 Adaptive App"?"add_executable("+Safe(project)+" main.cpp)":mode=="ara::com Skeleton Only"?"add_library("+Safe(project)+" INTERFACE)\ntarget_sources("+Safe(project)+" INTERFACE ServiceSkeleton.hpp)":mode=="ara::com Proxy Only"?"add_library("+Safe(project)+" INTERFACE)\ntarget_sources("+Safe(project)+" INTERFACE ServiceProxy.hpp)":"add_library("+Safe(project)+" INTERFACE)\ntarget_sources("+Safe(project)+" INTERFACE AdaptiveConfig.hpp)";File.WriteAllText(Path.Combine(dir,"CMakeLists.txt"),"cmake_minimum_required(VERSION 3.16)\nproject("+Safe(project)+" LANGUAGES CXX)\nset(CMAKE_CXX_STANDARD 17)\nset(CMAKE_CXX_STANDARD_REQUIRED ON)\n"+target+"\n# Link the licensed vendor Adaptive AUTOSAR ara::core/com/exec/log libraries here.\n",new UTF8Encoding(false));Write("Generated option '"+mode+"' to "+dir);MessageBox.Show("Adaptive C++ generation completed.\r\n\r\nOption: "+mode+"\r\nOutput: "+dir,"Adaptive C++ Generation",MessageBoxButtons.OK,MessageBoxIcon.Information);
     }
-    string SkeletonCode(){StringBuilder s=new StringBuilder("#pragma once\n#include <cstdint>\n#include <future>\n// API-neutral ara::com skeleton contract; bind it to the selected vendor SDK.\n");foreach(XmlElement i in model.SelectNodes("/AdaptiveProject/ServiceInterface")){string n=Safe(i.GetAttribute("Name"));s.Append("class ").Append(n).Append("Skeleton { public: virtual ~").Append(n).Append("Skeleton()=default; virtual bool OfferService()=0; virtual void StopOfferService()=0; };\n");}return s.ToString();}
-    string ProxyCode(){StringBuilder s=new StringBuilder("#pragma once\n#include <functional>\n// API-neutral ara::com proxy contract; bind it to the selected vendor SDK.\n");foreach(XmlElement i in model.SelectNodes("/AdaptiveProject/ServiceInterface")){string n=Safe(i.GetAttribute("Name"));s.Append("class ").Append(n).Append("Proxy { public: virtual ~").Append(n).Append("Proxy()=default; virtual bool StartFindService()=0; virtual void StopFindService()=0; };\n");}return s.ToString();}
+    // Contract of one service. The proxy is the client side, the skeleton the server side.
+    static string ServiceClass(XmlElement si,bool proxy)
+    {
+     string c=Id(si.GetAttribute("Name"))+(proxy?"Proxy":"Skeleton");var s=new StringBuilder("class "+c+" {\npublic:\n    virtual ~"+c+"() = default;\n");
+     s.Append(proxy?"    virtual bool StartFindService() = 0;\n    virtual void StopFindService() = 0;\n":"    virtual bool OfferService() = 0;\n    virtual void StopOfferService() = 0;\n");
+     foreach(XmlElement x in si.SelectNodes("Method")){string q=Type(x.GetAttribute("RequestType")),p=Type(x.GetAttribute("ResponseType"));s.Append("    virtual "+(proxy?"std::future<"+p+">":p)+" "+Id(x.GetAttribute("Name"))+"("+(q=="void"?"":q+" request")+") = 0;\n");}
+     foreach(XmlElement x in si.SelectNodes("Event"))Notification(s,Id(x.GetAttribute("Name")),Type(x.GetAttribute("DataType")),"Send",proxy);
+     foreach(XmlElement x in si.SelectNodes("Field"))
+     {
+      string n=Id(x.GetAttribute("Name")),t=Type(x.GetAttribute("DataType")),r=proxy?"std::future<"+t+">":t;
+      if(!string.IsNullOrWhiteSpace(x.GetAttribute("GetterId")))s.Append("    virtual "+r+" Get"+n+"() = 0;\n");
+      if(!string.IsNullOrWhiteSpace(x.GetAttribute("SetterId")))s.Append("    virtual "+r+" Set"+n+"("+t+" value) = 0;\n");
+      if(!string.IsNullOrWhiteSpace(x.GetAttribute("NotifierId")))Notification(s,n,t,"Notify",proxy);
+     }
+     return s.Append("};\n\n").ToString();
+    }
+    static void Notification(StringBuilder s,string name,string type,string verb,bool proxy)
+    {
+     if(proxy)s.Append("    virtual void Subscribe"+name+"(std::function<void("+type+")> handler) = 0;\n    virtual void Unsubscribe"+name+"() = 0;\n");
+     else s.Append("    virtual void "+verb+name+"("+type+" value) = 0;\n");
+    }
+    static string ServiceHeader(XmlDocument m,bool skeletons,bool proxies)
+    {
+     string ns=string.Join("::",A(m.DocumentElement,"Namespace","adaptive").Split(new[]{"::"},StringSplitOptions.RemoveEmptyEntries).Select(x=>Id(x.Trim())).ToArray());
+     var h=new StringBuilder("#pragma once\n#include <cstdint>\n#include <functional>\n#include <future>\n#include <string>\n#include <vector>\n// Generated API-neutral contracts. Bind these adapters to your vendor ara::com implementation.\nnamespace "+ns+" {\n\n");
+     foreach(XmlElement si in m.SelectNodes("/AdaptiveProject/ServiceInterface")){if(skeletons)h.Append(ServiceClass(si,false));if(proxies)h.Append(ServiceClass(si,true));}
+     return h.Append("} // namespace "+ns+"\n").ToString();
+    }
+    static string Id(string x){return Safe(x);}
+    static string Type(string x){return string.IsNullOrWhiteSpace(x)?"std::uint8_t":x;}
     string MainCode(){return "#include \"AdaptiveConfig.hpp\"\n#include \"ServiceSkeleton.hpp\"\n#include \"ServiceProxy.hpp\"\n#include <atomic>\n#include <chrono>\n#include <csignal>\n#include <thread>\n// Replace lifecycle adapters with the licensed ara::core, ara::exec and ara::log APIs.\nstatic std::atomic_bool running{true}; static void Stop(int){running=false;}\nint main(){std::signal(SIGTERM,Stop); /* Initialize, report Running, offer services. */ while(running) std::this_thread::sleep_for(std::chrono::milliseconds(100)); /* Stop offers, report Terminating, deinitialize. */ return 0;}\n";}
     static string Safe(string x){StringBuilder s=new StringBuilder();foreach(char c in x??"")s.Append(char.IsLetterOrDigit(c)||c=='_'?c:'_');if(s.Length==0)s.Append("Unnamed");if(char.IsDigit(s[0]))s.Insert(0,'_');return s.ToString();}
     static string Cpp(string x){return(x??"").Replace("\\","\\\\").Replace("\"","\\\"").Replace("\r"," ").Replace("\n"," ");}
