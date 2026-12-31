@@ -748,6 +748,7 @@ namespace Ecuc.EcucBase.EInstance
                             UpdateAsrPathShort(value);
                             // autosar model modify
                             Model.SHORTNAME.TypedValue = value;
+                            IsDirty = true;
                         }
                     }
                 }
@@ -1144,6 +1145,7 @@ namespace Ecuc.EcucBase.EInstance
                             UpdateAsrPathShort(value); 
                             // autosar model modify
                             Model.SHORTNAME.TypedValue = value;
+                            IsDirty = true;
                         }
                     }
                 }
