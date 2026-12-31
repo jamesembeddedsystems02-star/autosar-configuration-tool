@@ -46,7 +46,7 @@ class Script
             string projectRoot = Path.Combine(baseDir, "Projects", "classic-platform-master");
             string profilePath = Path.Combine(dataDir, "ActiveProject.ini");
             string bswmdPath = Path.Combine(baseDir, "Data", "bswmd", "AUTOSAR_MOD_ECUConfigurationParameters.arxml");
-            string instanceDir = Path.Combine(baseDir, "Data", "instance");
+            string instanceDir = (AppContext.GetData("EcucInstanceDirectory") as string ?? Path.Combine(baseDir, "Data", "instance"));
             string mapPath = Path.Combine(dataDir, "module_map.csv");
 
             if (!File.Exists(profilePath))

@@ -193,6 +193,8 @@ namespace AutosarConfigurator
                 bswmdManager = new EcucBswmdManager(bswmdFiles);
                 instanceManager = new EcucInstanceManager(instanceFiles);
                 loadedInstanceDirectory = Path.GetFullPath(tbInstance.Text);
+                // Scripts read this value to work on the same project.
+                AppDomain.CurrentDomain.SetData("EcucInstanceDirectory", loadedInstanceDirectory);
                 wdReference = new Reference(instanceManager);
 
                 CreateTabelLayoutPanel();

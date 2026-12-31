@@ -15,7 +15,7 @@ class Script
     {
         try
         {
-            string root=AppContext.BaseDirectory,modelPath=Path.Combine(root,"Data","application","ActiveApplication.xml"),comPath=Path.Combine(root,"Data","instance","Com_Template.arxml");
+            string root=AppContext.BaseDirectory,modelPath=Path.Combine(root,"Data","application","ActiveApplication.xml"),comPath=Path.Combine((AppContext.GetData("EcucInstanceDirectory") as string ?? Path.Combine(root, "Data", "instance")), "Com_Template.arxml");
             if(!File.Exists(modelPath))throw new FileNotFoundException("Application model not found.",modelPath);if(!File.Exists(comPath))throw new FileNotFoundException("COM ECUC instance not found.",comPath);
             XmlDocument m=new XmlDocument();m.Load(modelPath);XmlDocument c=new XmlDocument();c.Load(comPath);var signals=FindSignals(c);XmlElement sec=m.SelectSingleNode("/ApplicationProject/ComMappings") as XmlElement;if(sec==null){sec=m.CreateElement("ComMappings");m.DocumentElement.AppendChild(sec);}int added=0;
             foreach(XmlElement p in m.SelectNodes("/ApplicationProject/Ports/Port"))

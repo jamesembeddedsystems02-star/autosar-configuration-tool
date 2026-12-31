@@ -11,7 +11,7 @@ class Script
     public void ScriptRun(EcucBswmdManager bswmdManager, EcucInstanceManager instanceManager)
     {
         string baseDir = AppContext.BaseDirectory;
-        string inst = Path.Combine(baseDir, "Data", "instance");
+        string inst = (AppContext.GetData("EcucInstanceDirectory") as string ?? Path.Combine(baseDir, "Data", "instance"));
         string[] modules = { "Crypto", "CryIf", "Csm", "KeyM", "SecOC", "Crc" };
         var lines = new List<string>();
         lines.Add("AUTOSAR Crypto/Security stack status:");

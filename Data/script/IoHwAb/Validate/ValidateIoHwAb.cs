@@ -14,7 +14,7 @@ class Script
         {
             string baseDir = AppContext.BaseDirectory;
             string checker = Path.Combine(baseDir, "Data", "tools", "Check-IoHwAb.ps1");
-            string input = Path.Combine(baseDir, "Data", "instance", "IoHwAb_Template.arxml");
+            string input = Path.Combine((AppContext.GetData("EcucInstanceDirectory") as string ?? Path.Combine(baseDir, "Data", "instance")), "IoHwAb_Template.arxml");
             if (!File.Exists(checker))
                 throw new FileNotFoundException("IoHwAb validator was not found.", checker);
             if (!File.Exists(input))

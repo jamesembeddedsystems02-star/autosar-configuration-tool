@@ -55,7 +55,7 @@ class Script
         try
         {
             string baseDir = AppContext.BaseDirectory;
-            string instanceDir = Path.Combine(baseDir, "Data", "instance");
+            string instanceDir = (AppContext.GetData("EcucInstanceDirectory") as string ?? Path.Combine(baseDir, "Data", "instance"));
             string configFile = Path.Combine(baseDir, "Data", "generate", "GeneratorConfig.ini");
             GeneratorOptions options = LoadOptions(configFile);
             string generatedRoot = Path.GetFullPath(Path.Combine(baseDir, "Generated"));
@@ -74,7 +74,7 @@ class Script
             if (errors.Count > 0)
                 throw new InvalidDataException("Code generation stopped because the ECUC input is not safe to generate.\r\n\r\n" + string.Join("\r\n", errors.Take(20).ToArray()));
             if (modules.Count == 0)
-                throw new InvalidDataException("No ECUC-MODULE-CONFIGURATION-VALUES were found under Data\\instance.");
+                throw new InvalidDataException("No ECUC-MODULE-CONFIGURATION-VALUES were found in " + instanceDir);
 
             if (options.GenerateConfiguredOnly)
                 modules = modules.Where(m => m.Entries.Count > 0 || m.Containers.Count > 0).ToList();

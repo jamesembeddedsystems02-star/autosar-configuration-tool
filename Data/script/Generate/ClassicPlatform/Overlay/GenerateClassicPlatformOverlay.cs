@@ -28,7 +28,7 @@ class Script
             string projectRoot = Path.Combine(baseDir, "Projects", "classic-platform-master");
             string profilePath = Path.Combine(dataDir, "ActiveProject.ini");
             string mapPath = Path.Combine(dataDir, "module_map.csv");
-            string instanceDir = Path.Combine(baseDir, "Data", "instance");
+            string instanceDir = (AppContext.GetData("EcucInstanceDirectory") as string ?? Path.Combine(baseDir, "Data", "instance"));
 
             if (!File.Exists(profilePath))
                 throw new InvalidOperationException("No active Classic Platform profile. Run Project → ClassicPlatform → Configure first.");

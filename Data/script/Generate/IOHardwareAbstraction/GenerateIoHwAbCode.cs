@@ -96,7 +96,11 @@ class Script
         {
             string baseDir = Path.GetFullPath(AppContext.BaseDirectory);
             Options options = LoadOptions(Path.Combine(baseDir, "Data", "generate", "IoHwAbGenerator.ini"));
-            string inputFile = ResolvePath(baseDir, options.InputFile);
+            // The default input follows the ECUC folder selected in the main window.
+            string selected = AppContext.GetData("EcucInstanceDirectory") as string;
+            string inputFile = selected != null && options.InputFile.Replace('/', '\\').Equals(new Options().InputFile, StringComparison.OrdinalIgnoreCase)
+                ? Path.Combine(selected, "IoHwAb_Template.arxml")
+                : ResolvePath(baseDir, options.InputFile);
             string generatedRoot = Path.GetFullPath(Path.Combine(baseDir, "Generated"));
             string outputDir = ResolvePath(baseDir, options.OutputDirectory);
             string runtimeDir = Path.Combine(baseDir, "Data", "generate", "iohwab", "runtime");

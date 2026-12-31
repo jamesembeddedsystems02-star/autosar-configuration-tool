@@ -38,7 +38,7 @@ class Script
                 var services = FindServiceIds(raw);
 
                 string baseDir = AppContext.BaseDirectory;
-                string instanceDir = Path.Combine(baseDir, "Data", "instance");
+                string instanceDir = (AppContext.GetData("EcucInstanceDirectory") as string ?? Path.Combine(baseDir, "Data", "instance"));
                 string reportDir = Path.Combine(baseDir, "Data", "imports");
                 Directory.CreateDirectory(instanceDir);
                 Directory.CreateDirectory(reportDir);

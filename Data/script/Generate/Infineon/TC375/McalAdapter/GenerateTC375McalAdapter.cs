@@ -27,7 +27,7 @@ class Script
             Directory.CreateDirectory(inc);Directory.CreateDirectory(src);Directory.CreateDirectory(arxml);Directory.CreateDirectory(build);Directory.CreateDirectory(report);
             foreach(string d in new[]{inc,src,arxml,build,report})foreach(string f in Directory.GetFiles(d,"*",SearchOption.TopDirectoryOnly))File.Delete(f);
             var all=new Dictionary<string,List<Entry>>(StringComparer.OrdinalIgnoreCase); int total=0;
-            foreach(var mi in infos){string f=Path.Combine(baseDir,"Data","instance",mi.Autosar+"_Template.arxml");if(!File.Exists(f))continue;var entries=ReadEntries(f,mi.Autosar);all[mi.Autosar]=entries;total+=entries.Count;File.Copy(f,Path.Combine(arxml,mi.Autosar+"_Active.arxml"),true);WriteModule(inc,src,mi,entries);}
+            foreach(var mi in infos){string f=Path.Combine((AppContext.GetData("EcucInstanceDirectory") as string ?? Path.Combine(baseDir, "Data", "instance")), mi.Autosar+"_Template.arxml");if(!File.Exists(f))continue;var entries=ReadEntries(f,mi.Autosar);all[mi.Autosar]=entries;total+=entries.Count;File.Copy(f,Path.Combine(arxml,mi.Autosar+"_Active.arxml"),true);WriteModule(inc,src,mi,entries);}
             WriteCommon(inc,src,infos,p);
             bool concreteCan = InstallIlldMcalDrivers(inc,src,targetDir,p,selected);
             WriteTasking(build,infos,p); WriteClassic(build,infos); WriteReport(report,infos,all,p); WriteReadme(outDir,infos,total,p,concreteCan);

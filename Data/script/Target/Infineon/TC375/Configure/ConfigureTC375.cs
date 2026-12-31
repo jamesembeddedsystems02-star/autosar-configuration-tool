@@ -167,7 +167,7 @@ class Script
             string src=Path.Combine(starterDir, mi.Autosar + "_TC375_Starter.arxml"); if (!File.Exists(src)) continue;
             foreach (string kind in new[]{"instance","template"})
             {
-                string dst=Path.Combine(baseDir,"Data",kind,mi.Autosar+"_Template.arxml"); if (!File.Exists(dst)) continue;
+                string dst=Path.Combine((kind=="instance" ? AppContext.GetData("EcucInstanceDirectory") as string : null) ?? Path.Combine(baseDir,"Data",kind),mi.Autosar+"_Template.arxml"); if (!File.Exists(dst)) continue;
                 File.Copy(dst, Path.Combine(backupDir,kind,Path.GetFileName(dst)), true); File.Copy(src,dst,true);
             }
             count++;

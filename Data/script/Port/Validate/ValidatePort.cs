@@ -34,7 +34,7 @@ class Script
         try
         {
             var baseDirectory = AppContext.BaseDirectory;
-            var instancePath = Path.Combine(baseDirectory, "Data", "instance", "Port_Template.arxml");
+            var instancePath = Path.Combine((AppContext.GetData("EcucInstanceDirectory") as string ?? Path.Combine(baseDirectory, "Data", "instance")), "Port_Template.arxml");
             var reportPath = Path.Combine(baseDirectory, "Generated", "report", "PortValidation.txt");
             var errors = new List<string>();
             var warnings = new List<string>();
