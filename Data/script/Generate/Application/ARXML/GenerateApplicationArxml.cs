@@ -48,6 +48,7 @@ class Script
         XmlDeclaration dec = d.CreateXmlDeclaration("1.0","utf-8",null); d.AppendChild(dec);
         XmlElement autosar = d.CreateElement("AUTOSAR",Ns); d.AppendChild(autosar);
         autosar.SetAttribute("xmlns:xsi","http://www.w3.org/2001/XMLSchema-instance");
+        autosar.SetAttribute("schemaLocation","http://www.w3.org/2001/XMLSchema-instance",Ns+" "+SchemaFile(Attr(model.DocumentElement,"AutosarRelease","")));
         XmlElement pkgs = E(d,autosar,"AR-PACKAGES",null);
         string rootName = PackageName(Attr(model.DocumentElement,"PackageRoot","/Application"));
         XmlElement rootPkg = Package(d,pkgs,rootName);
@@ -130,8 +131,8 @@ class Script
                 else if(dir=="PR") { pp=E(d,ports,"PR-PORT-PROTOTYPE",null); E(d,pp,"SHORT-NAME",Safe(pn)); XmlElement r=E(d,pp,"PROVIDED-REQUIRED-INTERFACE-TREF","/"+root+"/PortInterfaces/"+Safe(inf)); r.SetAttribute("DEST",InterfaceDest(m,inf)); }
                 else { pp=E(d,ports,"R-PORT-PROTOTYPE",null); E(d,pp,"SHORT-NAME",Safe(pn)); XmlElement r=E(d,pp,"REQUIRED-INTERFACE-TREF","/"+root+"/PortInterfaces/"+Safe(inf)); r.SetAttribute("DEST",InterfaceDest(m,inf)); }
             }
-            XmlElement ibs=E(d,s,"INTERNAL-BEHAVIORS",null); XmlElement ib=E(d,ibs,"SWC-INTERNAL-BEHAVIOR",null); string ibName=Safe(swc)+"_InternalBehavior"; E(d,ib,"SHORT-NAME",ibName); E(d,ib,"SUPPORTS-MULTIPLE-INSTANTIATION","false");
-            AddEvents(d,ib,m,swc,root,ibName); AddRunnables(d,ib,m,swc,root,ibName);
+            XmlElement ibs=E(d,s,"INTERNAL-BEHAVIORS",null); XmlElement ib=E(d,ibs,"SWC-INTERNAL-BEHAVIOR",null); string ibName=Safe(swc)+"_InternalBehavior"; E(d,ib,"SHORT-NAME",ibName);
+            AddEvents(d,ib,m,swc,root,ibName); AddRunnables(d,ib,m,swc,root,ibName); E(d,ib,"SUPPORTS-MULTIPLE-INSTANTIATION","false");
         }
     }
 
@@ -140,10 +141,11 @@ class Script
         XmlElement runs=E(d,ib,"RUNNABLES",null);
         foreach(XmlElement r in m.SelectNodes("/ApplicationProject/Runnables/Runnable[@Swc='"+X(swc)+"']"))
         {
-            string rn=r.GetAttribute("Name"); XmlElement re=E(d,runs,"RUNNABLE-ENTITY",null); E(d,re,"SHORT-NAME",Safe(rn)); E(d,re,"CAN-BE-INVOKED-CONCURRENTLY",Bool(r.GetAttribute("Concurrent"))?"true":"false");
+            string rn=r.GetAttribute("Name"); XmlElement re=E(d,runs,"RUNNABLE-ENTITY",null); E(d,re,"SHORT-NAME",Safe(rn));
             double ms; if(double.TryParse(r.GetAttribute("MinIntervalMs"),NumberStyles.Any,CultureInfo.InvariantCulture,out ms) && ms>0) E(d,re,"MINIMUM-START-INTERVAL",(ms/1000.0).ToString("0.#########",CultureInfo.InvariantCulture));
-            E(d,re,"SYMBOL",Safe(string.IsNullOrWhiteSpace(r.GetAttribute("Symbol"))?rn:r.GetAttribute("Symbol")));
+            E(d,re,"CAN-BE-INVOKED-CONCURRENTLY",Bool(r.GetAttribute("Concurrent"))?"true":"false");
             AddAccesses(d,re,m,swc,rn,root);
+            E(d,re,"SYMBOL",Safe(string.IsNullOrWhiteSpace(r.GetAttribute("Symbol"))?rn:r.GetAttribute("Symbol")));
         }
     }
 
@@ -151,8 +153,8 @@ class Script
     {
         var reads=m.SelectNodes("/ApplicationProject/Accesses/Access[@Swc='"+X(swc)+"' and @Runnable='"+X(runnable)+"' and (@Kind='READ' or @Kind='READWRITE')]");
         var writes=m.SelectNodes("/ApplicationProject/Accesses/Access[@Swc='"+X(swc)+"' and @Runnable='"+X(runnable)+"' and (@Kind='WRITE' or @Kind='READWRITE')]");
-        if(reads.Count>0){XmlElement a=E(d,run,"DATA-READ-ACCESSES",null);foreach(XmlElement x in reads)AddVariableAccess(d,a,m,swc,x,root,"Read");}
-        if(writes.Count>0){XmlElement a=E(d,run,"DATA-WRITE-ACCESSES",null);foreach(XmlElement x in writes)AddVariableAccess(d,a,m,swc,x,root,"Write");}
+        if(reads.Count>0){XmlElement a=E(d,run,"DATA-READ-ACCESSS",null);foreach(XmlElement x in reads)AddVariableAccess(d,a,m,swc,x,root,"Read");}
+        if(writes.Count>0){XmlElement a=E(d,run,"DATA-WRITE-ACCESSS",null);foreach(XmlElement x in writes)AddVariableAccess(d,a,m,swc,x,root,"Write");}
     }
     private static void AddVariableAccess(XmlDocument d,XmlElement parent,XmlDocument m,string swc,XmlElement a,string root,string prefix)
     {
@@ -169,11 +171,12 @@ class Script
             if(type.Equals("Init",StringComparison.OrdinalIgnoreCase)) ev=E(d,evs,"INIT-EVENT",null);
             else if(type.Equals("DataReceived",StringComparison.OrdinalIgnoreCase)) ev=E(d,evs,"DATA-RECEIVED-EVENT",null);
             else if(type.Equals("OperationInvoked",StringComparison.OrdinalIgnoreCase)) ev=E(d,evs,"OPERATION-INVOKED-EVENT",null);
+            else if(type.Equals("Background",StringComparison.OrdinalIgnoreCase)) ev=E(d,evs,"BACKGROUND-EVENT",null);
             else ev=E(d,evs,"TIMING-EVENT",null);
             E(d,ev,"SHORT-NAME",Safe(type+"_"+run+"_"+index)); XmlElement rr=E(d,ev,"START-ON-EVENT-REF","/"+root+"/SwcTypes/"+Safe(swc)+"/"+ibName+"/"+Safe(run)); rr.SetAttribute("DEST","RUNNABLE-ENTITY");
             if(ev.LocalName=="TIMING-EVENT") { double ms; if(!double.TryParse(x.GetAttribute("PeriodMs"),NumberStyles.Any,CultureInfo.InvariantCulture,out ms)||ms<=0)ms=100; E(d,ev,"PERIOD",(ms/1000.0).ToString("0.#########",CultureInfo.InvariantCulture)); }
-            else if(ev.LocalName=="DATA-RECEIVED-EVENT") { string inf=PortInterface(m,swc,port); XmlElement di=E(d,ev,"DATA-IREF",null); XmlElement cr=E(d,di,"CONTEXT-R-PORT-REF","/"+root+"/SwcTypes/"+Safe(swc)+"/"+Safe(port));cr.SetAttribute("DEST","R-PORT-PROTOTYPE"); XmlElement tr=E(d,di,"TARGET-DATA-ELEMENT-REF","/"+root+"/PortInterfaces/"+Safe(inf)+"/"+Safe(target));tr.SetAttribute("DEST","VARIABLE-DATA-PROTOTYPE"); }
-            else if(ev.LocalName=="OPERATION-INVOKED-EVENT") { string inf=PortInterface(m,swc,port); XmlElement oi=E(d,ev,"OPERATION-IREF",null); XmlElement cr=E(d,oi,"CONTEXT-P-PORT-REF","/"+root+"/SwcTypes/"+Safe(swc)+"/"+Safe(port));cr.SetAttribute("DEST","P-PORT-PROTOTYPE"); XmlElement tr=E(d,oi,"TARGET-PROVIDED-OPERATION-REF","/"+root+"/PortInterfaces/"+Safe(inf)+"/"+Safe(target));tr.SetAttribute("DEST","CLIENT-SERVER-OPERATION"); }
+            else if(ev.LocalName=="DATA-RECEIVED-EVENT") { string inf=PortInterface(m,swc,port); XmlElement di=E(d,ev,"DATA-IREF",null); XmlElement cr=E(d,di,"CONTEXT-R-PORT-REF","/"+root+"/SwcTypes/"+Safe(swc)+"/"+Safe(port));cr.SetAttribute("DEST",PortDest(m,swc,port)); XmlElement tr=E(d,di,"TARGET-DATA-ELEMENT-REF","/"+root+"/PortInterfaces/"+Safe(inf)+"/"+Safe(target));tr.SetAttribute("DEST","VARIABLE-DATA-PROTOTYPE"); }
+            else if(ev.LocalName=="OPERATION-INVOKED-EVENT") { string inf=PortInterface(m,swc,port); XmlElement oi=E(d,ev,"OPERATION-IREF",null); XmlElement cr=E(d,oi,"CONTEXT-P-PORT-REF","/"+root+"/SwcTypes/"+Safe(swc)+"/"+Safe(port));cr.SetAttribute("DEST",PortDest(m,swc,port)); XmlElement tr=E(d,oi,"TARGET-PROVIDED-OPERATION-REF","/"+root+"/PortInterfaces/"+Safe(inf)+"/"+Safe(target));tr.SetAttribute("DEST","CLIENT-SERVER-OPERATION"); }
         }
     }
 
@@ -193,15 +196,29 @@ class Script
         string root=RootName(d); var ecus=new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach(XmlElement x in m.SelectNodes("/ApplicationProject/Mappings/Mapping")) if(!string.IsNullOrWhiteSpace(x.GetAttribute("Ecu")))ecus.Add(x.GetAttribute("Ecu")); if(ecus.Count==0)ecus.Add("TC375_ECU");
         XmlElement ep=Package(d,pkgs,"EcuInstances");XmlElement ee=E(d,ep,"ELEMENTS",null);foreach(string ecu in ecus){XmlElement x=E(d,ee,"ECU-INSTANCE",null);E(d,x,"SHORT-NAME",Safe(ecu));}
         XmlElement sp=Package(d,pkgs,"Systems");XmlElement se=E(d,sp,"ELEMENTS",null);XmlElement sys=E(d,se,"SYSTEM",null);string pname=Safe(Attr(m.DocumentElement,"Name","Application"));E(d,sys,"SHORT-NAME",pname+"_System");E(d,sys,"CATEGORY","SYSTEM_DESCRIPTION");
-        XmlElement roots=E(d,sys,"ROOT-SOFTWARE-COMPOSITIONS",null);foreach(XmlElement c in m.SelectNodes("/ApplicationProject/Compositions/Composition")){XmlElement rp=E(d,roots,"ROOT-SW-COMPOSITION-PROTOTYPE",null);E(d,rp,"SHORT-NAME",Safe(c.GetAttribute("Name"))+"_Root");XmlElement tr=E(d,rp,"SOFTWARE-COMPOSITION-TREF","/"+root+"/Compositions/"+Safe(c.GetAttribute("Name")));tr.SetAttribute("DEST","COMPOSITION-SW-COMPONENT-TYPE");}
         XmlElement maps=E(d,sys,"MAPPINGS",null);XmlElement sm=E(d,maps,"SYSTEM-MAPPING",null);E(d,sm,"SHORT-NAME",pname+"_Mapping");XmlElement swm=E(d,sm,"SW-MAPPINGS",null);int n=0;
-        foreach(XmlElement x in m.SelectNodes("/ApplicationProject/Mappings/Mapping")){n++;XmlElement me=E(d,swm,"SWC-TO-ECU-MAPPING",null);E(d,me,"SHORT-NAME","Map_"+Safe(x.GetAttribute("InstanceName"))+"_"+n);XmlElement ci=E(d,me,"COMPONENT-IREF",null);XmlElement cr=E(d,ci,"CONTEXT-COMPOSITION-REF","/"+root+"/Compositions/"+Safe(x.GetAttribute("Composition")));cr.SetAttribute("DEST","COMPOSITION-SW-COMPONENT-TYPE");XmlElement tr=E(d,ci,"TARGET-COMPONENT-REF","/"+root+"/Compositions/"+Safe(x.GetAttribute("Composition"))+"/"+Safe(x.GetAttribute("InstanceName")));tr.SetAttribute("DEST","SW-COMPONENT-PROTOTYPE");XmlElement er=E(d,me,"ECU-INSTANCE-REF","/"+root+"/EcuInstances/"+Safe(x.GetAttribute("Ecu")));er.SetAttribute("DEST","ECU-INSTANCE");}
+        foreach(XmlElement x in m.SelectNodes("/ApplicationProject/Mappings/Mapping")){n++;XmlElement me=E(d,swm,"SWC-TO-ECU-MAPPING",null);E(d,me,"SHORT-NAME","Map_"+Safe(x.GetAttribute("InstanceName"))+"_"+n);XmlElement ci=E(d,E(d,me,"COMPONENT-IREFS",null),"COMPONENT-IREF",null);XmlElement cr=E(d,ci,"CONTEXT-COMPOSITION-REF","/"+root+"/Systems/"+pname+"_System/"+Safe(x.GetAttribute("Composition"))+"_Root");cr.SetAttribute("DEST","ROOT-SW-COMPOSITION-PROTOTYPE");XmlElement tr=E(d,ci,"TARGET-COMPONENT-REF","/"+root+"/Compositions/"+Safe(x.GetAttribute("Composition"))+"/"+Safe(x.GetAttribute("InstanceName")));tr.SetAttribute("DEST","SW-COMPONENT-PROTOTYPE");XmlElement er=E(d,me,"ECU-INSTANCE-REF","/"+root+"/EcuInstances/"+Safe(x.GetAttribute("Ecu")));er.SetAttribute("DEST","ECU-INSTANCE");}
+        XmlElement roots=E(d,sys,"ROOT-SOFTWARE-COMPOSITIONS",null);foreach(XmlElement c in m.SelectNodes("/ApplicationProject/Compositions/Composition")){XmlElement rp=E(d,roots,"ROOT-SW-COMPOSITION-PROTOTYPE",null);E(d,rp,"SHORT-NAME",Safe(c.GetAttribute("Name"))+"_Root");XmlElement tr=E(d,rp,"SOFTWARE-COMPOSITION-TREF","/"+root+"/Compositions/"+Safe(c.GetAttribute("Name")));tr.SetAttribute("DEST","COMPOSITION-SW-COMPONENT-TYPE");}
     }
 
     private static string BuildManifest(XmlDocument m,string outDir)
     {
         int dt=m.SelectNodes("/ApplicationProject/DataTypes/DataType").Count, inf=m.SelectNodes("/ApplicationProject/Interfaces/Interface").Count, sw=m.SelectNodes("/ApplicationProject/Components/Swc").Count, po=m.SelectNodes("/ApplicationProject/Ports/Port").Count, ru=m.SelectNodes("/ApplicationProject/Runnables/Runnable").Count, ev=m.SelectNodes("/ApplicationProject/Events/Event").Count, co=m.SelectNodes("/ApplicationProject/Connectors/Connector").Count, map=m.SelectNodes("/ApplicationProject/Mappings/Mapping").Count;
         return "AUTOSAR Application ARXML Generation\r\nProject="+Attr(m.DocumentElement,"Name","")+"\r\nRelease="+Attr(m.DocumentElement,"AutosarRelease","")+"\r\nOutput="+outDir+"\r\nDataTypes="+dt+"\r\nInterfaces="+inf+"\r\nSWCs="+sw+"\r\nPorts="+po+"\r\nRunnables="+ru+"\r\nEvents="+ev+"\r\nConnectors="+co+"\r\nMappings="+map+"\r\n\r\nNote: generated ARXML is standards-oriented. Validate against the exact AUTOSAR XSD/vendor schema used by the downstream toolchain before production use.\r\n";
+    }
+
+    private static string SchemaFile(string release)
+    {
+        switch((release??"").Trim().ToUpperInvariant())
+        {
+            case "R24-11": return "AUTOSAR_00053.xsd";
+            case "R23-11": return "AUTOSAR_00052.xsd";
+            case "R22-11": return "AUTOSAR_00051.xsd";
+            case "R21-11": return "AUTOSAR_00050.xsd";
+            case "R20-11": return "AUTOSAR_00049.xsd";
+            case "R19-11": return "AUTOSAR_00048.xsd";
+            default: return "AUTOSAR_00046.xsd"; /* 4.4.0, the release of the bundled BSWMD */
+        }
     }
 
     private static XmlElement Package(XmlDocument d,XmlElement parent,string name){XmlElement p=E(d,parent,"AR-PACKAGE",null);E(d,p,"SHORT-NAME",Safe(name));return p;}
