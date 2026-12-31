@@ -27,6 +27,9 @@ class Script
             var merged = new List<string>();
             var staged = new List<string>();
             var rejected = new List<string>();
+            var targets = new Dictionary<string, XmlDocument>(StringComparer.OrdinalIgnoreCase);
+            // Path of each imported module in its own project -> its path in this project.
+            var moved = new Dictionary<string, string>(StringComparer.Ordinal);
 
             foreach (string source in dialog.FileNames)
             {
@@ -67,9 +70,14 @@ class Script
                             continue;
                         }
 
-                        var targetDoc = new XmlDocument();
-                        targetDoc.PreserveWhitespace = false;
-                        targetDoc.Load(target);
+                        XmlDocument targetDoc;
+                        if (!targets.TryGetValue(target, out targetDoc))
+                        {
+                            targetDoc = new XmlDocument();
+                            targetDoc.PreserveWhitespace = false;
+                            targetDoc.Load(target);
+                            targets[target] = targetDoc;
+                        }
                         XmlElement targetModule = targetDoc.SelectSingleNode("//*[local-name()='ECUC-MODULE-CONFIGURATION-VALUES']") as XmlElement;
                         if (targetModule == null) throw new InvalidDataException("Target file has no ECUC-MODULE-CONFIGURATION-VALUES: " + target);
 
@@ -79,7 +87,7 @@ class Script
                         ReplaceSection(targetDoc, targetModule, importedModule, "REFERENCE-VALUES");
                         ReplaceSection(targetDoc, targetModule, importedModule, "CONTAINERS");
 
-                        targetDoc.Save(target);
+                        moved[AsrPath(importedModule)] = AsrPath(targetModule);
                         merged.Add((shortName ?? defRef) + " -> " + Path.GetFileName(target));
                     }
                 }
@@ -89,17 +97,75 @@ class Script
                 }
             }
 
+            foreach (XmlDocument doc in targets.Values) MoveReferences(doc, moved);
+
+            string backupDir = Path.Combine(baseDir, "Data", "imports", "backup", DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+            if (targets.Count > 0) Directory.CreateDirectory(backupDir);
+            foreach (string target in targets.Keys) File.Copy(target, Path.Combine(backupDir, Path.GetFileName(target)), true);
+            foreach (var target in targets) target.Value.Save(target.Key);
+            List<string> dangling = FindDanglingReferences(instanceDir);
+
             Console.WriteLine("Safe ARXML merge: " + merged.Count + " module(s) merged, " + staged.Count + " staged, " + rejected.Count + " rejected.");
             foreach (string x in merged) Console.WriteLine("  + " + x);
             foreach (string x in staged) Console.WriteLine("  ~ " + x);
             foreach (string x in rejected) Console.WriteLine("  ! " + x);
 
+            foreach (string x in dangling) Console.WriteLine("  ? unresolved reference " + x);
+
             string msg = "Merged " + merged.Count + " ECUC module(s) while preserving configurator identity keys.";
             if (staged.Count > 0) msg += "\r\n\r\nStaged safely (not auto-loaded):\r\n" + string.Join("\r\n", staged.Take(8));
             if (rejected.Count > 0) msg += "\r\n\r\nRejected:\r\n" + string.Join("\r\n", rejected.Take(8));
+            if (dangling.Count > 0) msg += "\r\n\r\nWARNING: " + dangling.Count + " reference(s) point to elements that are not in this project. The Console lists all of them:\r\n" + string.Join("\r\n", dangling.Take(8));
+            if (targets.Count > 0) msg += "\r\n\r\nThe replaced files were saved to:\r\n" + backupDir;
             msg += "\r\n\r\nUse Reload after reviewing the import. Unknown modules are kept under Data\\imports\\arxml_staging instead of being copied directly into Data\\instance.";
-            MessageBox.Show(msg, "ARXML Import", MessageBoxButtons.OK, rejected.Count == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            MessageBox.Show(msg, "ARXML Import", MessageBoxButtons.OK, rejected.Count + dangling.Count == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
         }
+    }
+
+    private static string AsrPath(XmlElement element)
+    {
+        string path = "";
+        for (XmlElement e = element; e != null; e = e.ParentNode as XmlElement)
+        {
+            string name = ChildText(e, "SHORT-NAME");
+            if (!string.IsNullOrEmpty(name)) path = "/" + name + path;
+        }
+        return path;
+    }
+
+    // Every reference inside a value, but not the DEFINITION-REF that names its type.
+    private static IEnumerable<XmlElement> References(XmlDocument doc)
+    {
+        return doc.SelectNodes("//*[local-name()='REFERENCE-VALUES']//*[not(*) and local-name()!='DEFINITION-REF' and substring(local-name(), string-length(local-name()) - 3)='-REF']").Cast<XmlElement>();
+    }
+
+    private static void MoveReferences(XmlDocument doc, Dictionary<string, string> moved)
+    {
+        foreach (XmlElement reference in References(doc))
+        {
+            string value = reference.InnerText.Trim();
+            string best = null;
+            foreach (string from in moved.Keys)
+                if ((value == from || value.StartsWith(from + "/", StringComparison.Ordinal)) && (best == null || from.Length > best.Length)) best = from;
+            if (best != null) reference.InnerText = moved[best] + value.Substring(best.Length);
+        }
+    }
+
+    // References to ECUC containers must stay inside the project; others can point to system descriptions.
+    private static List<string> FindDanglingReferences(string instanceDir)
+    {
+        var paths = new HashSet<string>(StringComparer.Ordinal);
+        var docs = new List<KeyValuePair<string, XmlDocument>>();
+        foreach (string file in Directory.GetFiles(instanceDir, "*.arxml", SearchOption.TopDirectoryOnly))
+        {
+            var doc = new XmlDocument();
+            doc.Load(file);
+            docs.Add(new KeyValuePair<string, XmlDocument>(Path.GetFileName(file), doc));
+            foreach (XmlElement c in doc.SelectNodes("//*[local-name()='ECUC-CONTAINER-VALUE']")) paths.Add(AsrPath(c));
+        }
+        return docs.SelectMany(d => References(d.Value)
+            .Where(x => x.GetAttribute("DEST") == "ECUC-CONTAINER-VALUE" && x.InnerText.Trim().Length > 0 && !paths.Contains(x.InnerText.Trim()))
+            .Select(x => d.Key + " -> " + x.InnerText.Trim())).Distinct().ToList();
     }
 
     private static string FindExistingModuleFile(string instanceDir, string shortName, string defRef)
