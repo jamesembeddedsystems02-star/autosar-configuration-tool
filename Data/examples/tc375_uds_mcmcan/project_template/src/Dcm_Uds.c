@@ -14,25 +14,43 @@
 #define DCM_NRC_REQUEST_OUT_OF_RANGE                  0x31u
 #define DCM_NRC_SECURITY_ACCESS_DENIED                 0x33u
 #define DCM_NRC_INVALID_KEY                            0x35u
+#define DCM_NRC_SUBFUNCTION_NOT_SUPPORTED_IN_ACTIVE_SESSION 0x7Eu
 #define DCM_NRC_SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION 0x7Fu
 
 static uint8 g_session;
 static boolean g_securityUnlocked;
 static uint16 g_s3TimerMs;
 static boolean g_seedIssued;
+static boolean g_suppressPositive;
+
+/* Services whose second byte is a sub-function with the suppressPosRspMsgIndicationBit. */
+static boolean Dcm_HasSubFunction(uint8 sid)
+{
+    switch (sid)
+    {
+        case 0x10u: case 0x11u: case 0x19u: case 0x27u: case 0x28u:
+        case 0x31u: case 0x3Eu: case 0x85u:
+            return TRUE;
+        default:
+            return FALSE;
+    }
+}
 
 static void Dcm_Send(const uint8 *data, uint16 length)
 {
+    if (g_suppressPositive && (data[0] != 0x7Fu)) return;
     (void)PduR_UdsTransmit(data, length);
 }
 
 static void Dcm_Negative(uint8 sid, uint8 nrc, boolean functionalRequest)
 {
     uint8 response[3];
-    /* Suppress selected negative responses to functional requests per common UDS usage. */
+    /* ISO 14229-1: these codes are not sent in reply to functional requests. */
     if (functionalRequest && ((nrc == DCM_NRC_SERVICE_NOT_SUPPORTED) ||
                               (nrc == DCM_NRC_SUBFUNCTION_NOT_SUPPORTED) ||
-                              (nrc == DCM_NRC_REQUEST_OUT_OF_RANGE)))
+                              (nrc == DCM_NRC_REQUEST_OUT_OF_RANGE) ||
+                              (nrc == DCM_NRC_SUBFUNCTION_NOT_SUPPORTED_IN_ACTIVE_SESSION) ||
+                              (nrc == DCM_NRC_SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION)))
     {
         return;
     }
@@ -123,8 +141,11 @@ static void Dcm_Service14(const uint8 *req, uint16 len, boolean functional)
         return;
     }
     if (!Dcm_RequireExtended(0x14u, functional)) return;
-    (void)req;
-    Dem_UdsClearAll();
+    if (Dem_UdsClearGroup(((uint32)req[1] << 16u) | ((uint32)req[2] << 8u) | req[3]) != E_OK)
+    {
+        Dcm_Negative(0x14u, DCM_NRC_REQUEST_OUT_OF_RANGE, functional);
+        return;
+    }
     Dcm_Send(&response, 1u);
 }
 
@@ -376,7 +397,6 @@ static void Dcm_Service31(const uint8 *req, uint16 len, boolean functional)
 static void Dcm_Service3E(const uint8 *req, uint16 len, boolean functional)
 {
     uint8 response[2];
-    boolean suppress;
     if (len != 2u)
     {
         Dcm_Negative(0x3Eu, DCM_NRC_INCORRECT_MESSAGE_LENGTH, functional);
@@ -388,13 +408,9 @@ static void Dcm_Service3E(const uint8 *req, uint16 len, boolean functional)
         return;
     }
     g_s3TimerMs = UDS_DCM_S3_MS;
-    suppress = ((req[1] & 0x80u) != 0u) ? TRUE : FALSE;
-    if (!suppress)
-    {
-        response[0] = 0x7Eu;
-        response[1] = 0x00u;
-        Dcm_Send(response, 2u);
-    }
+    response[0] = 0x7Eu;
+    response[1] = 0x00u;
+    Dcm_Send(response, 2u);
 }
 
 static void Dcm_Service85(const uint8 *req, uint16 len, boolean functional)
@@ -425,6 +441,7 @@ void Dcm_UdsInit(void)
     g_securityUnlocked = FALSE;
     g_s3TimerMs = 0u;
     g_seedIssued = FALSE;
+    g_suppressPositive = FALSE;
     Dcm_AppInit();
     Dem_UdsInit();
 }
@@ -434,6 +451,7 @@ void Dcm_UdsRxIndication(const uint8 *payload, uint16 length, boolean functional
     uint8 sid;
     if ((payload == NULL) || (length == 0u)) return;
     sid = payload[0];
+    g_suppressPositive = (Dcm_HasSubFunction(sid) && (length >= 2u) && ((payload[1] & 0x80u) != 0u)) ? TRUE : FALSE;
     if (g_session != UDS_SESSION_DEFAULT) g_s3TimerMs = UDS_DCM_S3_MS;
 
     switch (sid)

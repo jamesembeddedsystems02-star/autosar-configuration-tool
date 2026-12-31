@@ -17,13 +17,19 @@ void Dem_UdsInit(void)
     g_dtcSettingEnabled = TRUE;
 }
 
-void Dem_UdsClearAll(void)
+Std_ReturnType Dem_UdsClearGroup(uint32 groupOfDtc)
 {
     uint16 i;
+    Std_ReturnType result = (groupOfDtc == DEM_UDS_GROUP_ALL) ? E_OK : E_NOT_OK;
     for (i = 0u; i < (uint16)(sizeof(g_dtcs) / sizeof(g_dtcs[0])); ++i)
     {
-        g_dtcs[i].status = 0x00u;
+        if ((groupOfDtc == DEM_UDS_GROUP_ALL) || (g_dtcs[i].dtc == groupOfDtc))
+        {
+            g_dtcs[i].status = 0x00u;
+            result = E_OK;
+        }
     }
+    return result;
 }
 
 uint8 Dem_UdsGetAvailabilityMask(void)
