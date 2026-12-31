@@ -91,25 +91,26 @@ class AdaptiveStudioWindow : Form
         string md=Path.Combine(dir,"manifests");Directory.CreateDirectory(md);File.WriteAllText(Path.Combine(md,"adaptive_configuration.xml"),catalog.OuterXml,new UTF8Encoding(false));File.WriteAllText(Path.Combine(md,"adaptive_project.xml"),model.OuterXml,new UTF8Encoding(false));string target=mode=="Complete C++17 Adaptive App"?"add_executable("+Safe(project)+" main.cpp)":mode=="ara::com Skeleton Only"?"add_library("+Safe(project)+" INTERFACE)\ntarget_sources("+Safe(project)+" INTERFACE ServiceSkeleton.hpp)":mode=="ara::com Proxy Only"?"add_library("+Safe(project)+" INTERFACE)\ntarget_sources("+Safe(project)+" INTERFACE ServiceProxy.hpp)":"add_library("+Safe(project)+" INTERFACE)\ntarget_sources("+Safe(project)+" INTERFACE AdaptiveConfig.hpp)";File.WriteAllText(Path.Combine(dir,"CMakeLists.txt"),"cmake_minimum_required(VERSION 3.16)\nproject("+Safe(project)+" LANGUAGES CXX)\nset(CMAKE_CXX_STANDARD 17)\nset(CMAKE_CXX_STANDARD_REQUIRED ON)\n"+target+"\n# Link the licensed vendor Adaptive AUTOSAR ara::core/com/exec/log libraries here.\n",new UTF8Encoding(false));Write("Generated option '"+mode+"' to "+dir);MessageBox.Show("Adaptive C++ generation completed.\r\n\r\nOption: "+mode+"\r\nOutput: "+dir,"Adaptive C++ Generation",MessageBoxButtons.OK,MessageBoxIcon.Information);
     }
     // Contract of one service. The proxy is the client side, the skeleton the server side.
+    // Field members are named Field_Get etc. so that they cannot clash with methods.
     static string ServiceClass(XmlElement si,bool proxy)
     {
      string c=Id(si.GetAttribute("Name"))+(proxy?"Proxy":"Skeleton");var s=new StringBuilder("class "+c+" {\npublic:\n    virtual ~"+c+"() = default;\n");
      s.Append(proxy?"    virtual bool StartFindService() = 0;\n    virtual void StopFindService() = 0;\n":"    virtual bool OfferService() = 0;\n    virtual void StopOfferService() = 0;\n");
      foreach(XmlElement x in si.SelectNodes("Method")){string q=Type(x.GetAttribute("RequestType")),p=Type(x.GetAttribute("ResponseType"));s.Append("    virtual "+(proxy?"std::future<"+p+">":p)+" "+Id(x.GetAttribute("Name"))+"("+(q=="void"?"":q+" request")+") = 0;\n");}
-     foreach(XmlElement x in si.SelectNodes("Event"))Notification(s,Id(x.GetAttribute("Name")),Type(x.GetAttribute("DataType")),"Send",proxy);
+     foreach(XmlElement x in si.SelectNodes("Event")){string n=Id(x.GetAttribute("Name"));Notification(s,"Subscribe"+n,"Unsubscribe"+n,"Send"+n,Type(x.GetAttribute("DataType")),proxy);}
      foreach(XmlElement x in si.SelectNodes("Field"))
      {
       string n=Id(x.GetAttribute("Name")),t=Type(x.GetAttribute("DataType")),r=proxy?"std::future<"+t+">":t;
-      if(!string.IsNullOrWhiteSpace(x.GetAttribute("GetterId")))s.Append("    virtual "+r+" Get"+n+"() = 0;\n");
-      if(!string.IsNullOrWhiteSpace(x.GetAttribute("SetterId")))s.Append("    virtual "+r+" Set"+n+"("+t+" value) = 0;\n");
-      if(!string.IsNullOrWhiteSpace(x.GetAttribute("NotifierId")))Notification(s,n,t,"Notify",proxy);
+      if(!string.IsNullOrWhiteSpace(x.GetAttribute("GetterId")))s.Append("    virtual "+r+" "+n+"_Get() = 0;\n");
+      if(!string.IsNullOrWhiteSpace(x.GetAttribute("SetterId")))s.Append("    virtual "+r+" "+n+"_Set("+t+" value) = 0;\n");
+      if(!string.IsNullOrWhiteSpace(x.GetAttribute("NotifierId")))Notification(s,n+"_Subscribe",n+"_Unsubscribe",n+"_Notify",t,proxy);
      }
      return s.Append("};\n\n").ToString();
     }
-    static void Notification(StringBuilder s,string name,string type,string verb,bool proxy)
+    static void Notification(StringBuilder s,string subscribe,string unsubscribe,string send,string type,bool proxy)
     {
-     if(proxy)s.Append("    virtual void Subscribe"+name+"(std::function<void("+type+")> handler) = 0;\n    virtual void Unsubscribe"+name+"() = 0;\n");
-     else s.Append("    virtual void "+verb+name+"("+type+" value) = 0;\n");
+     if(proxy)s.Append("    virtual void "+subscribe+"(std::function<void("+type+")> handler) = 0;\n    virtual void "+unsubscribe+"() = 0;\n");
+     else s.Append("    virtual void "+send+"("+type+" value) = 0;\n");
     }
     static string ServiceHeader(XmlDocument m,bool skeletons,bool proxies)
     {

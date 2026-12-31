@@ -17,12 +17,12 @@ class Script
    foreach(XmlElement si in m.SelectNodes("/AdaptiveProject/ServiceInterface"))
    {
     w.WriteStartElement("SERVICE-INTERFACE");E(w,"SHORT-NAME",Id(si.GetAttribute("Name")));Desc(w,"SOME/IP service "+si.GetAttribute("ServiceId"));
+    E(w,"MAJOR-VERSION",A(si,"MajorVersion","1"));
+    E(w,"MINOR-VERSION",A(si,"MinorVersion","0"));
     XmlNodeList events=si.SelectNodes("Event"),fields=si.SelectNodes("Field"),methods=si.SelectNodes("Method");
     if(events.Count>0){w.WriteStartElement("EVENTS");foreach(XmlElement x in events){w.WriteStartElement("VARIABLE-DATA-PROTOTYPE");E(w,"SHORT-NAME",Id(x.GetAttribute("Name")));Desc(w,"SOME/IP event "+x.GetAttribute("EventId"));TypeRef(w,root,x.GetAttribute("DataType"));w.WriteEndElement();}w.WriteEndElement();}
     if(fields.Count>0){w.WriteStartElement("FIELDS");foreach(XmlElement x in fields){w.WriteStartElement("FIELD");E(w,"SHORT-NAME",Id(x.GetAttribute("Name")));Desc(w,"SOME/IP getter "+x.GetAttribute("GetterId")+", setter "+x.GetAttribute("SetterId")+", notifier "+x.GetAttribute("NotifierId"));TypeRef(w,root,x.GetAttribute("DataType"));E(w,"HAS-GETTER",Has(x,"GetterId"));E(w,"HAS-NOTIFIER",Has(x,"NotifierId"));E(w,"HAS-SETTER",Has(x,"SetterId"));w.WriteEndElement();}w.WriteEndElement();}
-    E(w,"MAJOR-VERSION",A(si,"MajorVersion","1"));
     if(methods.Count>0){w.WriteStartElement("METHODS");foreach(XmlElement x in methods){w.WriteStartElement("CLIENT-SERVER-OPERATION");E(w,"SHORT-NAME",Id(x.GetAttribute("Name")));Desc(w,"SOME/IP method "+x.GetAttribute("MethodId"));string q=Type(x.GetAttribute("RequestType")),p=Type(x.GetAttribute("ResponseType"));if(q!="void"||p!="void"){w.WriteStartElement("ARGUMENTS");Argument(w,root,"request",q,"IN");Argument(w,root,"response",p,"OUT");w.WriteEndElement();}w.WriteEndElement();}w.WriteEndElement();}
-    E(w,"MINOR-VERSION",A(si,"MinorVersion","0"));
     w.WriteEndElement();
    }
    foreach(XmlElement x in m.SelectNodes("/AdaptiveProject/Executable")){w.WriteStartElement("EXECUTABLE");E(w,"SHORT-NAME",Id(x.GetAttribute("Name")));E(w,"CATEGORY","APPLICATION_LEVEL");w.WriteEndElement();}
@@ -40,25 +40,26 @@ class Script
  var exec=new StringBuilder("{\n  \"executables\": [\n");int n=0;foreach(XmlElement x in m.SelectNodes("/AdaptiveProject/Executable")){if(n++>0)exec.Append(",\n");exec.Append("    {\"name\": \"").Append(J(x.GetAttribute("Name"))).Append("\", \"binary\": \"").Append(J(x.GetAttribute("Binary"))).Append("\", \"startup\": \"").Append(J(x.GetAttribute("Startup"))).Append("\", \"restart\": \"").Append(J(x.GetAttribute("Restart"))).Append("\", \"terminationTimeoutMs\": ").Append(Num(x.GetAttribute("TerminationTimeoutMs"),5000)).Append("}");}exec.Append("\n  ]\n}\n");File.WriteAllText(Path.Combine(dir,"execution_manifest.json"),exec.ToString(),new UTF8Encoding(false));
  var svc=new StringBuilder("{\n  \"serviceInstances\": [\n");n=0;foreach(XmlElement x in m.SelectNodes("/AdaptiveProject/ServiceInstance")){if(n++>0)svc.Append(",\n");svc.Append("    {\"interface\": \"").Append(J(x.GetAttribute("Interface"))).Append("\", \"instance\": \"").Append(J(x.GetAttribute("Instance"))).Append("\", \"serviceId\": \"").Append(J(ServiceId(m,x.GetAttribute("Interface")))).Append("\", \"instanceId\": \"").Append(J(x.GetAttribute("InstanceId"))).Append("\", \"role\": \"").Append(J(x.GetAttribute("Role"))).Append("\", \"address\": \"").Append(J(x.GetAttribute("UnicastAddress"))).Append("\", \"port\": ").Append(Num(x.GetAttribute("Port"),30509)).Append(", \"protocol\": \"").Append(J(x.GetAttribute("Protocol"))).Append("\"}");}svc.Append("\n  ]\n}\n");File.WriteAllText(Path.Combine(dir,"service_instance_manifest.json"),svc.ToString(),new UTF8Encoding(false));}
  // Contract of one service. The proxy is the client side, the skeleton the server side.
+ // Field members are named Field_Get etc. so that they cannot clash with methods.
  static string ServiceClass(XmlElement si,bool proxy)
  {
   string c=Id(si.GetAttribute("Name"))+(proxy?"Proxy":"Skeleton");var s=new StringBuilder("class "+c+" {\npublic:\n    virtual ~"+c+"() = default;\n");
   s.Append(proxy?"    virtual bool StartFindService() = 0;\n    virtual void StopFindService() = 0;\n":"    virtual bool OfferService() = 0;\n    virtual void StopOfferService() = 0;\n");
   foreach(XmlElement x in si.SelectNodes("Method")){string q=Type(x.GetAttribute("RequestType")),p=Type(x.GetAttribute("ResponseType"));s.Append("    virtual "+(proxy?"std::future<"+p+">":p)+" "+Id(x.GetAttribute("Name"))+"("+(q=="void"?"":q+" request")+") = 0;\n");}
-  foreach(XmlElement x in si.SelectNodes("Event"))Notification(s,Id(x.GetAttribute("Name")),Type(x.GetAttribute("DataType")),"Send",proxy);
+  foreach(XmlElement x in si.SelectNodes("Event")){string n=Id(x.GetAttribute("Name"));Notification(s,"Subscribe"+n,"Unsubscribe"+n,"Send"+n,Type(x.GetAttribute("DataType")),proxy);}
   foreach(XmlElement x in si.SelectNodes("Field"))
   {
    string n=Id(x.GetAttribute("Name")),t=Type(x.GetAttribute("DataType")),r=proxy?"std::future<"+t+">":t;
-   if(!string.IsNullOrWhiteSpace(x.GetAttribute("GetterId")))s.Append("    virtual "+r+" Get"+n+"() = 0;\n");
-   if(!string.IsNullOrWhiteSpace(x.GetAttribute("SetterId")))s.Append("    virtual "+r+" Set"+n+"("+t+" value) = 0;\n");
-   if(!string.IsNullOrWhiteSpace(x.GetAttribute("NotifierId")))Notification(s,n,t,"Notify",proxy);
+   if(!string.IsNullOrWhiteSpace(x.GetAttribute("GetterId")))s.Append("    virtual "+r+" "+n+"_Get() = 0;\n");
+   if(!string.IsNullOrWhiteSpace(x.GetAttribute("SetterId")))s.Append("    virtual "+r+" "+n+"_Set("+t+" value) = 0;\n");
+   if(!string.IsNullOrWhiteSpace(x.GetAttribute("NotifierId")))Notification(s,n+"_Subscribe",n+"_Unsubscribe",n+"_Notify",t,proxy);
   }
   return s.Append("};\n\n").ToString();
  }
- static void Notification(StringBuilder s,string name,string type,string verb,bool proxy)
+ static void Notification(StringBuilder s,string subscribe,string unsubscribe,string send,string type,bool proxy)
  {
-  if(proxy)s.Append("    virtual void Subscribe"+name+"(std::function<void("+type+")> handler) = 0;\n    virtual void Unsubscribe"+name+"() = 0;\n");
-  else s.Append("    virtual void "+verb+name+"("+type+" value) = 0;\n");
+  if(proxy)s.Append("    virtual void "+subscribe+"(std::function<void("+type+")> handler) = 0;\n    virtual void "+unsubscribe+"() = 0;\n");
+  else s.Append("    virtual void "+send+"("+type+" value) = 0;\n");
  }
  static string ServiceHeader(XmlDocument m,bool skeletons,bool proxies)
  {
