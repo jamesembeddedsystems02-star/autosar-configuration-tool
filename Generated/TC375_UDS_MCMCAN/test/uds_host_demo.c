@@ -73,6 +73,12 @@ static void TestReadVinMultiFrame(void)
     }
 }
 
+static void WaitSecurityDelay(void)
+{
+    uint32 i;
+    for (i = 0u; i < UDS_SECURITY_DELAY_MS; ++i) Uds_StackMainFunction1ms();
+}
+
 static void TestSecurityAndWriteDid(void)
 {
     uint8 seedReq[] = { 0x27u, 0x01u };
@@ -121,6 +127,8 @@ int main(void)
     Uds_StackInit();
     TestSessionControl();
     TestReadVinMultiFrame();
+    WaitSecurityDelay();
+    TestSessionControl();
     TestSecurityAndWriteDid();
     TestDtcInformation();
     printf("Result: %s (%d failure%s)\n", g_failures == 0 ? "PASS" : "FAIL", g_failures, g_failures == 1 ? "" : "s");

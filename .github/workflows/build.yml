@@ -25,6 +25,10 @@ jobs:
         shell: cmd
         run: call Build-Source-Windows.cmd
 
+      - name: Compile all configurator scripts
+        shell: pwsh
+        run: .\Tools\Check-Scripts.ps1 -AppDir $env:APP_DIR
+
       - name: Validate the built package
         shell: cmd
         run: call "%CD%\%APP_DIR%\Validate-Release.cmd"
@@ -56,3 +60,15 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 30
+
+  uds-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Test the generated UDS stack with sanitizers
+        run: |
+          cmake -S Generated/TC375_UDS_MCMCAN -B build-uds -DCMAKE_C_FLAGS="-g -Werror -fsanitize=address,undefined -fno-sanitize-recover=all"
+          cmake --build build-uds
+          ctest --test-dir build-uds --output-on-failure

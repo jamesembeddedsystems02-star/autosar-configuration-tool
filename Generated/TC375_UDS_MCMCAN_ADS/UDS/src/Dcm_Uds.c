@@ -8,30 +8,71 @@
 #define DCM_NRC_SERVICE_NOT_SUPPORTED                 0x11u
 #define DCM_NRC_SUBFUNCTION_NOT_SUPPORTED             0x12u
 #define DCM_NRC_INCORRECT_MESSAGE_LENGTH              0x13u
+#define DCM_NRC_RESPONSE_TOO_LONG                      0x14u
 #define DCM_NRC_CONDITIONS_NOT_CORRECT                0x22u
 #define DCM_NRC_REQUEST_SEQUENCE_ERROR                0x24u
 #define DCM_NRC_REQUEST_OUT_OF_RANGE                  0x31u
 #define DCM_NRC_SECURITY_ACCESS_DENIED                 0x33u
 #define DCM_NRC_INVALID_KEY                            0x35u
+#define DCM_NRC_EXCEEDED_NUMBER_OF_ATTEMPTS            0x36u
+#define DCM_NRC_REQUIRED_TIME_DELAY_NOT_EXPIRED        0x37u
+#define DCM_NRC_SUBFUNCTION_NOT_SUPPORTED_IN_ACTIVE_SESSION 0x7Eu
 #define DCM_NRC_SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION 0x7Fu
 
+/* Time for the positive response to 0x11 to leave the CAN buffer. */
+#define DCM_RESET_DELAY_MS 20u
+
 static uint8 g_session;
+static uint8 g_resetDelayMs;
 static boolean g_securityUnlocked;
 static uint16 g_s3TimerMs;
 static boolean g_seedIssued;
+static uint8 g_failedKeys;
+static uint16 g_securityDelayMs;
+static boolean g_suppressPositive;
+
+/* Every session change relocks security. Returning to the default session also
+   ends communication control and DTC setting changes (ISO 14229-1). */
+static void Dcm_EnterSession(uint8 session)
+{
+    g_session = session;
+    g_securityUnlocked = FALSE;
+    g_seedIssued = FALSE;
+    if (session == UDS_SESSION_DEFAULT)
+    {
+        Dcm_AppSetCommunicationEnabled(TRUE);
+        Dem_UdsSetDtcSetting(TRUE);
+    }
+}
+
+/* Services whose second byte is a sub-function with the suppressPosRspMsgIndicationBit. */
+static boolean Dcm_HasSubFunction(uint8 sid)
+{
+    switch (sid)
+    {
+        case 0x10u: case 0x11u: case 0x19u: case 0x27u: case 0x28u:
+        case 0x31u: case 0x3Eu: case 0x85u:
+            return TRUE;
+        default:
+            return FALSE;
+    }
+}
 
 static void Dcm_Send(const uint8 *data, uint16 length)
 {
+    if (g_suppressPositive && (data[0] != 0x7Fu)) return;
     (void)PduR_UdsTransmit(data, length);
 }
 
 static void Dcm_Negative(uint8 sid, uint8 nrc, boolean functionalRequest)
 {
     uint8 response[3];
-    /* Suppress selected negative responses to functional requests per common UDS usage. */
+    /* ISO 14229-1: these codes are not sent in reply to functional requests. */
     if (functionalRequest && ((nrc == DCM_NRC_SERVICE_NOT_SUPPORTED) ||
                               (nrc == DCM_NRC_SUBFUNCTION_NOT_SUPPORTED) ||
-                              (nrc == DCM_NRC_REQUEST_OUT_OF_RANGE)))
+                              (nrc == DCM_NRC_REQUEST_OUT_OF_RANGE) ||
+                              (nrc == DCM_NRC_SUBFUNCTION_NOT_SUPPORTED_IN_ACTIVE_SESSION) ||
+                              (nrc == DCM_NRC_SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION)))
     {
         return;
     }
@@ -78,9 +119,7 @@ static void Dcm_Service10(const uint8 *req, uint16 len, boolean functional)
         return;
     }
 
-    g_session = sub;
-    g_securityUnlocked = FALSE;
-    g_seedIssued = FALSE;
+    Dcm_EnterSession(sub);
     g_s3TimerMs = UDS_DCM_S3_MS;
 
     p2StarUnits = (uint16)(UDS_DCM_P2STAR_MS / 10u);
@@ -110,6 +149,7 @@ static void Dcm_Service11(const uint8 *req, uint16 len, boolean functional)
     response[0] = 0x51u;
     response[1] = 0x01u;
     Dcm_Send(response, 2u);
+    g_resetDelayMs = DCM_RESET_DELAY_MS;
     Dcm_AppRequestReset();
 }
 
@@ -122,8 +162,11 @@ static void Dcm_Service14(const uint8 *req, uint16 len, boolean functional)
         return;
     }
     if (!Dcm_RequireExtended(0x14u, functional)) return;
-    (void)req;
-    Dem_UdsClearAll();
+    if (Dem_UdsClearGroup(((uint32)req[1] << 16u) | ((uint32)req[2] << 8u) | req[3]) != E_OK)
+    {
+        Dcm_Negative(0x14u, DCM_NRC_REQUEST_OUT_OF_RANGE, functional);
+        return;
+    }
     Dcm_Send(&response, 1u);
 }
 
@@ -212,21 +255,18 @@ static void Dcm_Service22(const uint8 *req, uint16 len, boolean functional)
     {
         uint16 did = (uint16)(((uint16)req[pos] << 8u) | req[pos + 1u]);
         uint16 didLength = 0u;
-        if ((uint16)(out + 2u) >= UDS_MAX_PAYLOAD)
+        uint8 nrc;
+        if ((uint16)(out + 2u) > UDS_MAX_PAYLOAD)
         {
-            Dcm_Negative(0x22u, DCM_NRC_CONDITIONS_NOT_CORRECT, functional);
+            Dcm_Negative(0x22u, DCM_NRC_RESPONSE_TOO_LONG, functional);
             return;
         }
         response[out++] = req[pos];
         response[out++] = req[pos + 1u];
-        if (Dcm_AppReadDid(did, &response[out], &didLength) != E_OK)
+        nrc = Dcm_AppReadDid(did, g_session, g_securityUnlocked, &response[out], (uint16)(UDS_MAX_PAYLOAD - out), &didLength);
+        if (nrc != 0u)
         {
-            Dcm_Negative(0x22u, DCM_NRC_REQUEST_OUT_OF_RANGE, functional);
-            return;
-        }
-        if ((uint16)(out + didLength) > UDS_MAX_PAYLOAD)
-        {
-            Dcm_Negative(0x22u, DCM_NRC_CONDITIONS_NOT_CORRECT, functional);
+            Dcm_Negative(0x22u, nrc, functional);
             return;
         }
         out = (uint16)(out + didLength);
@@ -254,8 +294,20 @@ static void Dcm_Service27(const uint8 *req, uint16 len, boolean functional)
             Dcm_Negative(0x27u, DCM_NRC_INCORRECT_MESSAGE_LENGTH, functional);
             return;
         }
-        seed = Dcm_AppGetSeed();
-        g_seedIssued = TRUE;
+        if (g_securityUnlocked)
+        {
+            seed = 0u; /* ISO 14229-1: a zero seed means already unlocked */
+        }
+        else if (g_securityDelayMs > 0u)
+        {
+            Dcm_Negative(0x27u, DCM_NRC_REQUIRED_TIME_DELAY_NOT_EXPIRED, functional);
+            return;
+        }
+        else
+        {
+            seed = Dcm_AppGetSeed();
+            g_seedIssued = TRUE;
+        }
         response[0] = 0x67u;
         response[1] = 0x01u;
         response[2] = (uint8)(seed >> 24u);
@@ -284,10 +336,19 @@ static void Dcm_Service27(const uint8 *req, uint16 len, boolean functional)
         if (!Dcm_AppVerifyKey(key))
         {
             g_seedIssued = FALSE;
+            g_failedKeys++;
+            if (g_failedKeys >= UDS_SECURITY_MAX_ATTEMPTS)
+            {
+                g_failedKeys = 0u;
+                g_securityDelayMs = UDS_SECURITY_DELAY_MS;
+                Dcm_Negative(0x27u, DCM_NRC_EXCEEDED_NUMBER_OF_ATTEMPTS, functional);
+                return;
+            }
             Dcm_Negative(0x27u, DCM_NRC_INVALID_KEY, functional);
             return;
         }
         g_seedIssued = FALSE;
+        g_failedKeys = 0u;
         g_securityUnlocked = TRUE;
         response[0] = 0x67u;
         response[1] = 0x02u;
@@ -325,16 +386,22 @@ static void Dcm_Service2E(const uint8 *req, uint16 len, boolean functional)
 {
     uint8 response[3];
     uint16 did;
+    uint8 nrc;
     if (len < 4u)
     {
         Dcm_Negative(0x2Eu, DCM_NRC_INCORRECT_MESSAGE_LENGTH, functional);
         return;
     }
-    if (!Dcm_RequireExtended(0x2Eu, functional) || !Dcm_RequireSecurity(0x2Eu, functional)) return;
-    did = (uint16)(((uint16)req[1] << 8u) | req[2]);
-    if (Dcm_AppWriteDid(did, &req[3], (uint16)(len - 3u)) != E_OK)
+    if (g_session == UDS_SESSION_DEFAULT)
     {
-        Dcm_Negative(0x2Eu, DCM_NRC_REQUEST_OUT_OF_RANGE, functional);
+        Dcm_Negative(0x2Eu, DCM_NRC_SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION, functional);
+        return;
+    }
+    did = (uint16)(((uint16)req[1] << 8u) | req[2]);
+    nrc = Dcm_AppWriteDid(did, g_session, g_securityUnlocked, &req[3], (uint16)(len - 3u));
+    if (nrc != 0u)
+    {
+        Dcm_Negative(0x2Eu, nrc, functional);
         return;
     }
     response[0] = 0x6Eu;
@@ -378,7 +445,6 @@ static void Dcm_Service31(const uint8 *req, uint16 len, boolean functional)
 static void Dcm_Service3E(const uint8 *req, uint16 len, boolean functional)
 {
     uint8 response[2];
-    boolean suppress;
     if (len != 2u)
     {
         Dcm_Negative(0x3Eu, DCM_NRC_INCORRECT_MESSAGE_LENGTH, functional);
@@ -390,13 +456,9 @@ static void Dcm_Service3E(const uint8 *req, uint16 len, boolean functional)
         return;
     }
     g_s3TimerMs = UDS_DCM_S3_MS;
-    suppress = ((req[1] & 0x80u) != 0u) ? TRUE : FALSE;
-    if (!suppress)
-    {
-        response[0] = 0x7Eu;
-        response[1] = 0x00u;
-        Dcm_Send(response, 2u);
-    }
+    response[0] = 0x7Eu;
+    response[1] = 0x00u;
+    Dcm_Send(response, 2u);
 }
 
 static void Dcm_Service85(const uint8 *req, uint16 len, boolean functional)
@@ -427,6 +489,11 @@ void Dcm_UdsInit(void)
     g_securityUnlocked = FALSE;
     g_s3TimerMs = 0u;
     g_seedIssued = FALSE;
+    g_suppressPositive = FALSE;
+    g_resetDelayMs = 0u;
+    g_failedKeys = 0u;
+    /* The attempt counter is not stored, so a reset must not skip the delay. */
+    g_securityDelayMs = UDS_SECURITY_DELAY_MS;
     Dcm_AppInit();
     Dem_UdsInit();
 }
@@ -435,7 +502,9 @@ void Dcm_UdsRxIndication(const uint8 *payload, uint16 length, boolean functional
 {
     uint8 sid;
     if ((payload == NULL) || (length == 0u)) return;
+    if (Dcm_AppIsResetRequested()) return;
     sid = payload[0];
+    g_suppressPositive = (Dcm_HasSubFunction(sid) && (length >= 2u) && ((payload[1] & 0x80u) != 0u)) ? TRUE : FALSE;
     if (g_session != UDS_SESSION_DEFAULT) g_s3TimerMs = UDS_DCM_S3_MS;
 
     switch (sid)
@@ -457,14 +526,28 @@ void Dcm_UdsRxIndication(const uint8 *payload, uint16 length, boolean functional
 
 void Dcm_UdsMainFunction1ms(void)
 {
+    if (Dcm_AppIsResetRequested())
+    {
+        if (g_resetDelayMs > 0u)
+        {
+            g_resetDelayMs--;
+        }
+        else
+        {
+            Dcm_AppPerformReset();
+            Dcm_UdsInit(); /* reached only on the host build */
+        }
+        return;
+    }
+
+    if (g_securityDelayMs > 0u) g_securityDelayMs--;
+
     if ((g_session != UDS_SESSION_DEFAULT) && (g_s3TimerMs > 0u))
     {
         g_s3TimerMs--;
         if (g_s3TimerMs == 0u)
         {
-            g_session = UDS_SESSION_DEFAULT;
-            g_securityUnlocked = FALSE;
-            g_seedIssued = FALSE;
+            Dcm_EnterSession(UDS_SESSION_DEFAULT);
         }
     }
 }

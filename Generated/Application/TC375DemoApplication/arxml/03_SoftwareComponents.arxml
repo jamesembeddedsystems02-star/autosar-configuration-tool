@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<AUTOSAR xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://autosar.org/schema/r4.0">
+<AUTOSAR xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://autosar.org/schema/r4.0 AUTOSAR_00053.xsd" xmlns="http://autosar.org/schema/r4.0">
   <AR-PACKAGES>
     <AR-PACKAGE>
       <SHORT-NAME>Application</SHORT-NAME>
@@ -18,7 +18,6 @@
               <INTERNAL-BEHAVIORS>
                 <SWC-INTERNAL-BEHAVIOR>
                   <SHORT-NAME>VehicleStateProvider_InternalBehavior</SHORT-NAME>
-                  <SUPPORTS-MULTIPLE-INSTANTIATION>false</SUPPORTS-MULTIPLE-INSTANTIATION>
                   <EVENTS>
                     <TIMING-EVENT>
                       <SHORT-NAME>Timing_VehicleStateProvider_10ms_1</SHORT-NAME>
@@ -30,8 +29,7 @@
                     <RUNNABLE-ENTITY>
                       <SHORT-NAME>VehicleStateProvider_10ms</SHORT-NAME>
                       <CAN-BE-INVOKED-CONCURRENTLY>false</CAN-BE-INVOKED-CONCURRENTLY>
-                      <SYMBOL>VehicleStateProvider_10ms</SYMBOL>
-                      <DATA-WRITE-ACCESSES>
+                      <DATA-WRITE-ACCESSS>
                         <VARIABLE-ACCESS>
                           <SHORT-NAME>Write_VehicleState_P_VehicleSpeed</SHORT-NAME>
                           <ACCESSED-VARIABLE>
@@ -50,9 +48,11 @@
                             </AUTOSAR-VARIABLE-IREF>
                           </ACCESSED-VARIABLE>
                         </VARIABLE-ACCESS>
-                      </DATA-WRITE-ACCESSES>
+                      </DATA-WRITE-ACCESSS>
+                      <SYMBOL>VehicleStateProvider_10ms</SYMBOL>
                     </RUNNABLE-ENTITY>
                   </RUNNABLES>
+                  <SUPPORTS-MULTIPLE-INSTANTIATION>false</SUPPORTS-MULTIPLE-INSTANTIATION>
                 </SWC-INTERNAL-BEHAVIOR>
               </INTERNAL-BEHAVIORS>
             </APPLICATION-SW-COMPONENT-TYPE>
@@ -71,7 +71,6 @@
               <INTERNAL-BEHAVIORS>
                 <SWC-INTERNAL-BEHAVIOR>
                   <SHORT-NAME>TorqueController_InternalBehavior</SHORT-NAME>
-                  <SUPPORTS-MULTIPLE-INSTANTIATION>false</SUPPORTS-MULTIPLE-INSTANTIATION>
                   <EVENTS>
                     <TIMING-EVENT>
                       <SHORT-NAME>Timing_TorqueController_10ms_1</SHORT-NAME>
@@ -83,8 +82,7 @@
                     <RUNNABLE-ENTITY>
                       <SHORT-NAME>TorqueController_10ms</SHORT-NAME>
                       <CAN-BE-INVOKED-CONCURRENTLY>false</CAN-BE-INVOKED-CONCURRENTLY>
-                      <SYMBOL>TorqueController_10ms</SYMBOL>
-                      <DATA-READ-ACCESSES>
+                      <DATA-READ-ACCESSS>
                         <VARIABLE-ACCESS>
                           <SHORT-NAME>Read_VehicleState_R_VehicleSpeed</SHORT-NAME>
                           <ACCESSED-VARIABLE>
@@ -94,8 +92,8 @@
                             </AUTOSAR-VARIABLE-IREF>
                           </ACCESSED-VARIABLE>
                         </VARIABLE-ACCESS>
-                      </DATA-READ-ACCESSES>
-                      <DATA-WRITE-ACCESSES>
+                      </DATA-READ-ACCESSS>
+                      <DATA-WRITE-ACCESSS>
                         <VARIABLE-ACCESS>
                           <SHORT-NAME>Write_TorqueRequest_P_TorqueRequest</SHORT-NAME>
                           <ACCESSED-VARIABLE>
@@ -105,9 +103,11 @@
                             </AUTOSAR-VARIABLE-IREF>
                           </ACCESSED-VARIABLE>
                         </VARIABLE-ACCESS>
-                      </DATA-WRITE-ACCESSES>
+                      </DATA-WRITE-ACCESSS>
+                      <SYMBOL>TorqueController_10ms</SYMBOL>
                     </RUNNABLE-ENTITY>
                   </RUNNABLES>
+                  <SUPPORTS-MULTIPLE-INSTANTIATION>false</SUPPORTS-MULTIPLE-INSTANTIATION>
                 </SWC-INTERNAL-BEHAVIOR>
               </INTERNAL-BEHAVIORS>
             </APPLICATION-SW-COMPONENT-TYPE>
@@ -122,7 +122,6 @@
               <INTERNAL-BEHAVIORS>
                 <SWC-INTERNAL-BEHAVIOR>
                   <SHORT-NAME>DiagnosticManager_InternalBehavior</SHORT-NAME>
-                  <SUPPORTS-MULTIPLE-INSTANTIATION>false</SUPPORTS-MULTIPLE-INSTANTIATION>
                   <EVENTS>
                     <OPERATION-INVOKED-EVENT>
                       <SHORT-NAME>OperationInvoked_Diagnostic_ReadData_1</SHORT-NAME>
@@ -140,6 +139,7 @@
                       <SYMBOL>Diagnostic_ReadData</SYMBOL>
                     </RUNNABLE-ENTITY>
                   </RUNNABLES>
+                  <SUPPORTS-MULTIPLE-INSTANTIATION>false</SUPPORTS-MULTIPLE-INSTANTIATION>
                 </SWC-INTERNAL-BEHAVIOR>
               </INTERNAL-BEHAVIORS>
             </APPLICATION-SW-COMPONENT-TYPE>

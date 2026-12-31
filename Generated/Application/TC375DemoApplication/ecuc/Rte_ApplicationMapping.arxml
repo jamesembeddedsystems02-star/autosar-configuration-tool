@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<AUTOSAR xmlns="http://autosar.org/schema/r4.0">
+<AUTOSAR xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://autosar.org/schema/r4.0 AUTOSAR_00046.xsd" xmlns="http://autosar.org/schema/r4.0">
   <AR-PACKAGES>
     <AR-PACKAGE>
       <SHORT-NAME>AutosarConfigurator</SHORT-NAME>
       <ELEMENTS>
-        <ECUC-MODULE-CONFIGURATION-VALUES UUID="6c126252-4dd8-4cd0-ab5d-9dc2fd4f4754">
+        <ECUC-MODULE-CONFIGURATION-VALUES UUID="3f600c11-a841-4d5f-905d-4b6e57fa17d8">
           <SHORT-NAME>Rte_ApplicationMapping</SHORT-NAME>
           <DEFINITION-REF DEST="ECUC-MODULE-DEF">/AUTOSAR/EcucDefs/Rte</DEFINITION-REF>
           <IMPLEMENTATION-CONFIG-VARIANT>VARIANT-PRE-COMPILE</IMPLEMENTATION-CONFIG-VARIANT>
